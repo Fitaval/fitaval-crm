@@ -353,6 +353,46 @@ export default function Plans() {
       });
       return;
     }
+    if (trimmedName.length > 150) {
+      toast({
+        title: "Validation error",
+        description: "Plan name must be 150 characters or fewer.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const parsedDurationVal = parseInt(form.duration_value, 10);
+    if (!Number.isFinite(parsedDurationVal) || parsedDurationVal < 1) {
+      toast({
+        title: "Validation error",
+        description: "Duration must be at least 1.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const parsedPrice = parseFloat(form.price);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      toast({
+        title: "Validation error",
+        description: "Price must be 0 or greater.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (form.original_price !== "" && form.original_price !== null && form.original_price !== undefined) {
+      const parsedOrig = parseFloat(form.original_price);
+      if (!Number.isFinite(parsedOrig) || parsedOrig < 0) {
+        toast({
+          title: "Validation error",
+          description: "Original price must be 0 or greater.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
 
     const duplicatePlan = plans.find(
       (p) =>
@@ -408,7 +448,7 @@ export default function Plans() {
 
       if (isEditMode && form.id) {
         const updated = await client.entities.MembershipPlan.update(form.id, payload);
-        setPlans((prev) => prev.map((p) => (p.id === form.id ? updated : p)));
+        setPlans((prev) => (Array.isArray(prev) ? prev : []).map((p) => (p.id === form.id ? updated : p)));
         if (selectedPlan?.id === form.id) setSelectedPlan(updated);
         toast({
           title: "Plan updated",
@@ -416,13 +456,14 @@ export default function Plans() {
         });
       } else {
         const created = await client.entities.MembershipPlan.create(payload);
-        setPlans((prev) => [created, ...prev]);
+        setPlans((prev) => [created, ...(Array.isArray(prev) ? prev : [])]);
         toast({
           title: "Plan created",
           description: `${created.name} is now available.`,
         });
       }
 
+      refetchPlans();
       setFormPanelOpen(false);
     } catch (err) {
       toast({ title: "Failed to save plan", description: err.message, variant: "destructive" });

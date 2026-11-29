@@ -98,6 +98,18 @@ async function refreshAccessToken() {
   return newAccessToken;
 }
 
+function extractErrorDetails(details) {
+  if (!details) return '';
+  if (typeof details === 'string') return details.trim();
+  if (Array.isArray(details)) {
+    return details.map((item) => extractErrorDetails(item)).filter(Boolean).join(' ');
+  }
+  if (typeof details === 'object') {
+    return Object.values(details).map((val) => extractErrorDetails(val)).filter(Boolean).join(' ');
+  }
+  return String(details);
+}
+
 /**
  * Execute HTTP request with interceptors, timeouts, and 401 token refresh retry.
  */
@@ -229,22 +241,21 @@ export async function httpClient(endpoint, options = {}) {
           message = errorData.error;
         } else if (errorData.error && typeof errorData.error === 'object') {
           const errObj = errorData.error;
-          if (errObj.details) {
-            if (typeof errObj.details === 'string') {
-              message = errObj.details;
-            } else if (typeof errObj.details === 'object') {
-              const detailsMsgs = Object.values(errObj.details).flat().filter(Boolean);
-              if (detailsMsgs.length > 0) message = detailsMsgs.join(' ');
-            }
+          const extracted = extractErrorDetails(errObj.details);
+          if (extracted) {
+            message = extracted;
           }
           if (!message && typeof errObj.message === 'string' && errObj.message) {
             message = errObj.message;
           } else if (!message && typeof errObj.detail === 'string' && errObj.detail) {
             message = errObj.detail;
           }
-        } else if (errorData.details && typeof errorData.details === 'object') {
-          const detailsMsgs = Object.values(errorData.details).flat().filter(Boolean);
-          if (detailsMsgs.length > 0) message = detailsMsgs.join(' ');
+        } else if (errorData.details) {
+          const extracted = extractErrorDetails(errorData.details);
+          if (extracted) message = extracted;
+        } else {
+          const extracted = extractErrorDetails(errorData);
+          if (extracted) message = extracted;
         }
       }
 
