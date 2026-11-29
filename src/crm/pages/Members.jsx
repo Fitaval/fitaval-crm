@@ -165,8 +165,8 @@ export default function Members() {
             formattedEnd = format(start, "yyyy-MM-dd");
           }
         } else {
-          const days = plan.duration_days || 30;
-          const computedEnd = addDays(start, days);
+          const days = Math.max(1, Number(plan.duration_days) || 30);
+          const computedEnd = addDays(start, days - 1);
           formattedEnd = format(computedEnd, "yyyy-MM-dd");
         }
 
@@ -402,9 +402,14 @@ export default function Members() {
       const plan = plans.find((p) => p.id === member.plan_id) || plans[0];
       if (!plan) return;
 
-      const currentExpiry = member.expiry_date ? new Date(member.expiry_date) : new Date();
-      const baseDate = currentExpiry > new Date() ? currentExpiry : new Date();
-      const newExpiry = addDays(baseDate, plan.duration_days || 30);
+      const currentExpiry = member.expiry_date ? new Date(member.expiry_date) : null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const isStillActive = currentExpiry && currentExpiry >= today;
+      const days = Math.max(1, Number(plan.duration_days) || 30);
+      const newExpiry = isStillActive
+        ? addDays(currentExpiry, days)
+        : addDays(today, days - 1);
       const formatted = format(newExpiry, "yyyy-MM-dd");
 
       const updated = await client.entities.Member.update(member.id, {
