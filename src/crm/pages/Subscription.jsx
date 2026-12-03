@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { client } from "@/api/client";
 import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { format, addMonths, differenceInDays } from "date-fns";
@@ -59,7 +60,34 @@ function UsageMeter({ icon: Icon, label, used, limit }) {
   );
 }
 
+const SUBSCRIPTION_COMING_SOON = true;
+
+function SubscriptionComingSoon() {
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Subscription" subtitle="Your Fitaval CRM plan & billing" backTo="/settings" />
+      <EmptyState
+        icon={Crown}
+        title="Coming Soon"
+        description="We're currently building your Fitaval CRM plan, usage, billing & invoices page. Check back soon!"
+        action={
+          <Button asChild variant="outline">
+            <Link to="/settings">Back to Settings</Link>
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 export default function Subscription() {
+  if (SUBSCRIPTION_COMING_SOON) {
+    return <SubscriptionComingSoon />;
+  }
+  return <SubscriptionContent />;
+}
+
+function SubscriptionContent() {
   const { toast } = useToast();
   const {
     data: rawSubs,

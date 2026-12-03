@@ -60,6 +60,47 @@ export function PageHeader({
 }
 
 /**
+ * PageSkeleton component for instant, app-like loading states without blank spinners
+ */
+export function PageSkeleton({ cards = 4, rows = 5 }) {
+  return (
+    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading content">
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <div className="h-6 w-36 rounded-lg bg-muted" />
+          <div className="h-3.5 w-52 rounded bg-muted/70" />
+        </div>
+        <div className="h-9 w-28 rounded-xl bg-muted" />
+      </div>
+      {cards > 0 && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {Array.from({ length: cards }).map((_, i) => (
+            <div key={i} className="rounded-2xl bg-card border border-border p-4 h-24 space-y-2.5">
+              <div className="h-3 w-20 rounded bg-muted" />
+              <div className="h-6 w-16 rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+      )}
+      {rows > 0 && (
+        <div className="space-y-2.5">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div key={i} className="rounded-2xl bg-card border border-border p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-muted shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-40 rounded bg-muted" />
+                <div className="h-3 w-28 rounded bg-muted/70" />
+              </div>
+              <div className="h-6 w-16 rounded-full bg-muted shrink-0" />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * EmptyState component with mobile-friendly spacing
  */
 export function EmptyState({ icon: Icon = null, title = "", description = "", action = null }) {

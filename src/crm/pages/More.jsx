@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { prefetchRouteData } from "@/lib/prefetch";
 import {
   ChevronRight,
   HelpCircle,
@@ -207,6 +208,9 @@ export default function More() {
           <Link
             key={item.to}
             to={item.to}
+            onMouseEnter={() => prefetchRouteData(item.to)}
+            onTouchStart={() => prefetchRouteData(item.to)}
+            onFocus={() => prefetchRouteData(item.to)}
             className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 hover:border-primary/40 hover:shadow-xs transition-all active:scale-[0.99] touch-manipulation"
           >
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>

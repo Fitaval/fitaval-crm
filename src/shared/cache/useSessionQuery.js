@@ -11,7 +11,7 @@ import { sessionCache } from './sessionCache';
 export function useSessionQuery(
   cacheKey,
   fetcher,
-  { enabled = true, initialData = undefined, refetchOnWindowFocus = true, focusThrottleMs = 10000 } = {}
+  { enabled = true, initialData = undefined, refetchOnWindowFocus = true, focusThrottleMs = 15000, staleTimeMs = 30000 } = {}
 ) {
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
@@ -64,7 +64,9 @@ export function useSessionQuery(
       }
     });
 
-    revalidate();
+    if (!sessionCache.isFresh(cacheKey, staleTimeMs)) {
+      revalidate();
+    }
 
     if (!refetchOnWindowFocus || typeof window === 'undefined') {
       return unsub;
@@ -72,7 +74,7 @@ export function useSessionQuery(
 
     const onFocusOrVisible = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      if (Date.now() - lastFetchRef.current >= focusThrottleMs) {
+      if (Date.now() - lastFetchRef.current >= focusThrottleMs && !sessionCache.isFresh(cacheKey, staleTimeMs)) {
         revalidate();
       }
     };
@@ -85,7 +87,7 @@ export function useSessionQuery(
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [cacheKey, enabled, revalidate, refetchOnWindowFocus, focusThrottleMs]);
+  }, [cacheKey, enabled, revalidate, refetchOnWindowFocus, focusThrottleMs, staleTimeMs]);
 
   return {
     data,

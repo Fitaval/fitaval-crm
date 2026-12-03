@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { client } from "@/api/client";
 import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { Plus, TrendingUp, TrendingDown, Wallet, Calendar, CreditCard, Users, Dumbbell, FileSpreadsheet, Loader2 } from "lucide-react";
-import { EmptyState, PageHeader, Sheet, Badge } from "@/components/ui-shared";
+import { EmptyState, PageHeader, PageSkeleton, Sheet, Badge } from "@/components/ui-shared";
 import { exportTransactionsToExcel } from "@/utils/exportExcel";
 
 import { format, startOfMonth, endOfMonth, subDays } from "date-fns";
@@ -265,11 +265,7 @@ export default function Finance() {
   };
 
   if (loading && transactions.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-      </div>
-    );
+    return <PageSkeleton cards={3} rows={6} />;
   }
 
   return (

@@ -40,33 +40,29 @@ export default function Dashboard() {
     () => client.entities.Dashboard.get().catch(() => null),
     { initialData: null }
   );
-  const { data: rawMembers, isLoading: membersLoading } = useSessionQuery(
+  const dashboardData = rawDashboard && typeof rawDashboard === "object" && !rawDashboard.error ? rawDashboard : null;
+  const needsFallback = !dashLoading && !dashboardData;
+
+  const { data: rawMembers } = useSessionQuery(
     "crm:entity:members:list:-created_date:200",
     () => client.entities.Member.list("-created_date", 200).catch(() => []),
-    { initialData: [] }
+    { initialData: [], enabled: needsFallback }
   );
-  const { data: rawTransactions, isLoading: txLoading } = useSessionQuery(
+  const { data: rawTransactions } = useSessionQuery(
     "crm:entity:transactions:list:-date:200",
     () => client.entities.Transaction.list("-date", 200).catch(() => []),
-    { initialData: [] }
-  );
-  const { data: rawPlans } = useSessionQuery(
-    "crm:entity:plans:list:-created_date:50",
-    () => client.entities.MembershipPlan.list("-created_date", 50).catch(() => []),
-    { initialData: [] }
+    { initialData: [], enabled: needsFallback }
   );
   const { data: rawWalletTx } = useSessionQuery(
     "crm:entity:wallet/transactions:list:-date:100",
     () => client.entities.WalletTransaction.list("-date", 100).catch(() => []),
-    { initialData: [] }
+    { initialData: [], enabled: needsFallback }
   );
 
-  const dashboardData = rawDashboard && typeof rawDashboard === "object" && !rawDashboard.error ? rawDashboard : null;
   const members = useMemo(() => (Array.isArray(rawMembers) ? rawMembers : []), [rawMembers]);
   const transactions = useMemo(() => (Array.isArray(rawTransactions) ? rawTransactions : []), [rawTransactions]);
-  const plans = useMemo(() => (Array.isArray(rawPlans) ? rawPlans : []), [rawPlans]);
   const walletTransactions = useMemo(() => (Array.isArray(rawWalletTx) ? rawWalletTx : []), [rawWalletTx]);
-  const loading = (dashLoading || membersLoading || txLoading) && !dashboardData && members.length === 0;
+  const loading = dashLoading && !dashboardData;
 
   const stats = useMemo(() => {
     const today = new Date();
@@ -267,10 +263,38 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-  if (loading && members.length === 0) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading dashboard">
+        <div className="rounded-3xl bg-slate-900/90 border border-slate-800/80 p-5 sm:p-7 h-44 flex flex-col justify-between">
+          <div className="space-y-2.5">
+            <div className="h-3 w-28 rounded bg-white/10" />
+            <div className="h-7 w-48 rounded bg-white/15" />
+            <div className="h-3.5 w-56 rounded bg-white/10" />
+          </div>
+          <div className="flex items-center gap-8">
+            <div className="space-y-1.5">
+              <div className="h-3 w-20 rounded bg-white/10" />
+              <div className="h-6 w-24 rounded bg-white/15" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="h-3 w-20 rounded bg-white/10" />
+              <div className="h-6 w-24 rounded bg-white/15" />
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl bg-card border border-border p-4 h-24 space-y-2.5">
+              <div className="h-3 w-20 rounded bg-muted" />
+              <div className="h-6 w-16 rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl bg-card border border-border p-5 h-64 space-y-3">
+          <div className="h-4 w-32 rounded bg-muted" />
+          <div className="h-44 w-full rounded-xl bg-muted/60" />
+        </div>
       </div>
     );
   }

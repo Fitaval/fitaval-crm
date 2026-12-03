@@ -18,6 +18,7 @@ import {
 import {
   EmptyState,
   PageHeader,
+  PageSkeleton,
   Badge,
   MobileBottomSheet,
   MobileFullFormPanel,
@@ -463,12 +464,7 @@ export default function Members() {
   };
 
   if (loading && members.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-3" />
-        <p className="text-xs text-muted-foreground font-medium">Loading Members...</p>
-      </div>
-    );
+    return <PageSkeleton cards={0} rows={6} />;
   }
 
   return (

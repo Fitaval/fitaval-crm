@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
+import { prefetchRouteData } from "@/lib/prefetch";
 import {
   Bell,
   Download,
@@ -173,6 +174,9 @@ export default function Layout() {
               to={item.to}
               end={item.end}
               title={sidebarCollapsed ? item.label : undefined}
+              onMouseEnter={() => prefetchRouteData(item.to)}
+              onTouchStart={() => prefetchRouteData(item.to)}
+              onFocus={() => prefetchRouteData(item.to)}
               className={({ isActive }) =>
                 cn(
                   "flex items-center rounded-xl text-sm font-medium transition-all duration-200 group relative",
@@ -375,6 +379,9 @@ export default function Layout() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                onMouseEnter={() => prefetchRouteData(item.to)}
+                onTouchStart={() => prefetchRouteData(item.to)}
+                onFocus={() => prefetchRouteData(item.to)}
                 className="flex flex-col items-center justify-center gap-1 flex-1 py-1.5 touch-manipulation min-w-[56px] active:opacity-70 transition-opacity"
               >
                 <div

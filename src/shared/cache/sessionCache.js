@@ -29,6 +29,7 @@ function ls() {
 class SessionCache {
   constructor() {
     this.memory = new Map();
+    this.timestamps = new Map();
     this.inFlight = new Map();
     this.listeners = new Map(); // key -> Set<fn>
     this.epoch = 0;
@@ -86,10 +87,22 @@ class SessionCache {
     return this.memory.get(this._storageKey(key));
   }
 
+  isFresh(key, staleTimeMs = 0) {
+    if (!staleTimeMs || staleTimeMs <= 0) return false;
+    this._ensureCurrentScope();
+    if (this.scope === 'anon') return false;
+    const fullKey = this._storageKey(key);
+    if (!this.memory.has(fullKey)) return false;
+    const updatedAt = this.timestamps.get(fullKey) || 0;
+    return Date.now() - updatedAt < staleTimeMs;
+  }
+
   set(key, data) {
     this._ensureCurrentScope();
     if (this.scope === 'anon') return;
-    this.memory.set(this._storageKey(key), data);
+    const fullKey = this._storageKey(key);
+    this.memory.set(fullKey, data);
+    this.timestamps.set(fullKey, Date.now());
     this._notify(key, data);
   }
 
@@ -135,6 +148,7 @@ class SessionCache {
 
     if (!prefix) {
       this.memory.delete(fullTarget);
+      this.timestamps.delete(fullTarget);
       this._notify(keyOrPrefix, undefined);
       return;
     }
@@ -142,6 +156,7 @@ class SessionCache {
     for (const k of Array.from(this.memory.keys())) {
       if (k.startsWith(fullTarget)) {
         this.memory.delete(k);
+        this.timestamps.delete(k);
       }
     }
 
@@ -155,6 +170,7 @@ class SessionCache {
   clearAll() {
     this.epoch += 1;
     this.memory.clear();
+    this.timestamps.clear();
     this.inFlight.clear();
 
     const storage = ls();

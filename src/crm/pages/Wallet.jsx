@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Building
 } from "lucide-react";
-import { EmptyState, PageHeader, Badge } from "@/components/ui-shared";
+import { EmptyState, PageHeader, PageSkeleton, Badge } from "@/components/ui-shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -121,11 +121,7 @@ export default function Wallet() {
   };
 
   if (loading && !wallet) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-      </div>
-    );
+    return <PageSkeleton cards={2} rows={4} />;
   }
 
   return (

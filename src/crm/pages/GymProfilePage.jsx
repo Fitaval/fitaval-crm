@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import {
   PageHeader,
+  PageSkeleton,
   MobileFullFormPanel,
 } from "@/components/ui-shared";
 import { Button } from "@/components/ui/button";
@@ -358,12 +359,7 @@ export default function GymProfilePage() {
   };
 
   if (loading && !profile) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-3" />
-        <p className="text-xs text-muted-foreground font-medium">Loading Gym Profile...</p>
-      </div>
-    );
+    return <PageSkeleton cards={0} rows={5} />;
   }
 
   const hasCoords = Boolean(profile?.latitude && profile?.longitude);
