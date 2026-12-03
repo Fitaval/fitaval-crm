@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
-import { Camera, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { Camera } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { client } from "@/api/client";
 import { normalizeQr } from "@/lib/qr";
@@ -11,9 +12,25 @@ const RESCAN_LOCK_MS = 2500;
 export default function QrScannerDialog({ open, onOpenChange, members, onCheckedIn }) {
   const videoRef = useRef(null);
   const lockRef = useRef(0);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [camState, setCamState] = useState("idle"); // idle | starting | live | error
   const [camError, setCamError] = useState("");
-  const [result, setResult] = useState(null); // { kind, member?, code, time?, message? }
+
+  const openResultPage = useCallback(
+    (scanResult) => {
+      const returnTo =
+        location.pathname === "/scan-result"
+          ? location.state?.returnTo || "/"
+          : location.pathname || "/";
+      onOpenChange?.(false);
+      navigate("/scan-result", {
+        state: { scanResult, returnTo },
+        replace: location.pathname === "/scan-result",
+      });
+    },
+    [location.pathname, location.state, navigate, onOpenChange]
+  );
 
   const handleCode = useCallback(
     async (raw) => {
@@ -30,28 +47,45 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
             plan_name: res.plan_name || "Active Plan",
           };
 
-        setResult({
+        const memberData = {
+          ...matched,
+          id: res.member_id || matched.id,
+          name: res.member_name || matched.name,
+          plan_name: res.plan_name || matched.plan_name,
+          expiry_date: res.end_date || matched.expiry_date,
+        };
+
+        onCheckedIn?.(matched);
+        openResultPage({
           kind: "ok",
-          member: {
-            ...matched,
-            name: res.member_name || matched.name,
-            plan_name: res.plan_name || matched.plan_name,
-          },
+          member: memberData,
           code,
+          booking_number: res.booking_number || "",
+          end_date: res.end_date || "",
           time: res.time || format(new Date(), "hh:mm a"),
         });
-        onCheckedIn?.(matched);
       } catch (err) {
         const payload = err?.data || err?.response?.data || {};
         const errorCode = payload.error || "";
         const memberName = payload.member_name;
         const planName = payload.plan_name;
-        const member = memberName
-          ? { name: memberName, plan_name: planName || "", expiry_date: payload.end_date }
-          : null;
+        const matched =
+          (payload.member_id && members?.find((m) => String(m.id) === String(payload.member_id))) ||
+          (memberName && members?.find((m) => m.name === memberName)) ||
+          null;
+        const member =
+          matched || memberName
+            ? {
+                ...(matched || {}),
+                id: payload.member_id || matched?.id,
+                name: memberName || matched?.name,
+                plan_name: planName || matched?.plan_name || "",
+                expiry_date: payload.end_date || matched?.expiry_date,
+              }
+            : null;
 
         if (errorCode === "already_checked_in") {
-          setResult({
+          openResultPage({
             kind: "duplicate",
             member,
             code,
@@ -61,16 +95,17 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
           return;
         }
         if (errorCode === "subscription_finished" || errorCode === "membership_expired") {
-          setResult({
+          openResultPage({
             kind: "expired",
             member,
             code,
+            end_date: payload.end_date || "",
             message: payload.message || "Subscription finished. QR expired.",
           });
           return;
         }
         if (errorCode === "not_started") {
-          setResult({
+          openResultPage({
             kind: "not_started",
             member,
             code,
@@ -79,7 +114,7 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
           return;
         }
         if (errorCode === "wrong_gym") {
-          setResult({
+          openResultPage({
             kind: "wrong_gym",
             code,
             message: payload.message || "This pass belongs to another gym.",
@@ -87,14 +122,14 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
           return;
         }
 
-        setResult({
+        openResultPage({
           kind: "unknown",
           code,
           message: payload.message || "QR code not recognised.",
         });
       }
     },
-    [members, onCheckedIn]
+    [members, onCheckedIn, openResultPage]
   );
 
   // Camera lifecycle
@@ -169,19 +204,9 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
 
   useEffect(() => {
     if (!open) {
-      setResult(null);
       lockRef.current = 0;
     }
   }, [open]);
-
-  const tone = {
-    ok: { Icon: CheckCircle2, box: "border-emerald-500/30 bg-emerald-500/10", text: "text-emerald-600 dark:text-emerald-400", title: "Checked in" },
-    duplicate: { Icon: AlertTriangle, box: "border-amber-500/30 bg-amber-500/10", text: "text-amber-600 dark:text-amber-400", title: "Already checked in today" },
-    expired: { Icon: XCircle, box: "border-red-500/30 bg-red-500/10", text: "text-red-600 dark:text-red-400", title: "Subscription finished" },
-    not_started: { Icon: AlertTriangle, box: "border-amber-500/30 bg-amber-500/10", text: "text-amber-600 dark:text-amber-400", title: "Subscription not active yet" },
-    wrong_gym: { Icon: XCircle, box: "border-red-500/30 bg-red-500/10", text: "text-red-600 dark:text-red-400", title: "Not valid at this gym" },
-    unknown: { Icon: XCircle, box: "border-red-500/30 bg-red-500/10", text: "text-red-600 dark:text-red-400", title: "QR code not recognised" },
-  }[result?.kind || "unknown"];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -207,33 +232,6 @@ export default function QrScannerDialog({ open, onOpenChange, members, onChecked
             </div>
           )}
         </div>
-
-        {result && (
-          <div className={`rounded-xl border p-3.5 ${tone.box}`} role="status">
-            <div className={`flex items-center gap-2 text-sm font-bold ${tone.text}`}>
-              <tone.Icon className="h-4 w-4" /> {tone.title}
-            </div>
-            {result.member ? (
-              <div className="mt-1.5 text-sm text-foreground">
-                <p className="font-semibold">{result.member.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {result.member.plan_name || "No plan"}
-                  {result.kind === "ok" && result.time && ` · ${result.time}`}
-                  {result.kind === "duplicate" && result.time && ` · first scan ${result.time}`}
-                  {result.kind === "expired" && result.member.expiry_date &&
-                    ` · finished ${format(new Date(result.member.expiry_date), "dd MMM yyyy")}`}
-                </p>
-                {result.message && result.kind !== "ok" && (
-                  <p className="mt-1 text-xs text-muted-foreground">{result.message}</p>
-                )}
-              </div>
-            ) : (
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                {result.message || result.code}
-              </p>
-            )}
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

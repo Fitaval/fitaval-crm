@@ -20,6 +20,7 @@ import Wallet from '@/pages/Wallet';
 import Subscription from '@/pages/Subscription';
 import RateFitaval from '@/pages/RateFitaval';
 import HelpSupport from '@/pages/HelpSupport';
+import QrScanResult from '@/pages/QrScanResult';
 import { handleEnterKeyNavigation } from '@/lib/enterNav';
 
 // Sign-in lives on the shared login page (src/portal), so send a full page load there.
@@ -86,6 +87,7 @@ const AppRoutes = () => {
         <Route path="/subscription" element={<Subscription />} />
         <Route path="/rate-fitaval" element={<RateFitaval />} />
         <Route path="/help-support" element={<HelpSupport />} />
+        <Route path="/scan-result" element={<QrScanResult />} />
       </Route>
 
       {/* 404 catch-all */}

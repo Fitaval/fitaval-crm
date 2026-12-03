@@ -277,7 +277,17 @@ export default function Members() {
     setFormPanelOpen(true);
   };
 
+  const isManualMember = (member) => member?.is_editable ?? member?.source === "manual";
+
   const openEditForm = (member) => {
+    if (!isManualMember(member)) {
+      toast({
+        title: "Cannot edit app member",
+        description: "Members who joined via the mobile app cannot be edited from the CRM.",
+        variant: "destructive",
+      });
+      return;
+    }
     const plan = plans.find((p) => p.id === member.plan_id);
     setForm({
       id: member.id,
@@ -614,18 +624,22 @@ export default function Members() {
         title={actionSheetMember?.name || "Member Actions"}
       >
         <div className="space-y-1 pb-2">
-          <ActionSheetItem
-            icon={Edit2}
-            label="Edit Member Details"
-            onClick={() => actionSheetMember && openEditForm(actionSheetMember)}
-          />
-          <ActionSheetItem
-            icon={RefreshCw}
-            label="Renew Membership Plan"
-            hint="Extends expiry by the plan duration"
-            onClick={() => actionSheetMember && handleRenewMembership(actionSheetMember)}
-          />
-          <div className="pt-2 mt-1 border-t border-border">
+          {isManualMember(actionSheetMember) && (
+            <>
+              <ActionSheetItem
+                icon={Edit2}
+                label="Edit Member Details"
+                onClick={() => actionSheetMember && openEditForm(actionSheetMember)}
+              />
+              <ActionSheetItem
+                icon={RefreshCw}
+                label="Renew Membership Plan"
+                hint="Extends expiry by the plan duration"
+                onClick={() => actionSheetMember && handleRenewMembership(actionSheetMember)}
+              />
+            </>
+          )}
+          <div className={isManualMember(actionSheetMember) ? "pt-2 mt-1 border-t border-border" : ""}>
             <ActionSheetItem
               icon={Trash2}
               tone="danger"
@@ -929,25 +943,27 @@ export default function Members() {
             onClose={() => setViewPanelOpen(false)}
             eyebrow="Member"
             title={m.name}
-            onEdit={() => openEditForm(m)}
+            onEdit={isManualMember(m) ? () => openEditForm(m) : undefined}
             onDelete={() => promptDeleteMember(m)}
             onMore={() => setActionSheetMember(m)}
             footer={
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => openEditForm(m)}
-                  className="flex-1 rounded-xl h-11 text-xs font-bold border-border text-foreground hover:bg-muted"
-                >
-                  <Edit2 className="w-4 h-4 mr-1.5" /> Edit Member
-                </Button>
-                <Button
-                  onClick={() => handleRenewMembership(m)}
-                  className="flex-1 rounded-xl h-11 text-xs font-bold bg-primary text-white"
-                >
-                  <RefreshCw className="w-4 h-4 mr-1.5" /> Renew Plan
-                </Button>
-              </>
+              isManualMember(m) ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => openEditForm(m)}
+                    className="flex-1 rounded-xl h-11 text-xs font-bold border-border text-foreground hover:bg-muted"
+                  >
+                    <Edit2 className="w-4 h-4 mr-1.5" /> Edit Member
+                  </Button>
+                  <Button
+                    onClick={() => handleRenewMembership(m)}
+                    className="flex-1 rounded-xl h-11 text-xs font-bold bg-primary text-white"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-1.5" /> Renew Plan
+                  </Button>
+                </>
+              ) : undefined
             }
           >
             {/* Hero */}
