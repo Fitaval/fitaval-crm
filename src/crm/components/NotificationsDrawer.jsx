@@ -17,22 +17,13 @@ import { Button } from "@/components/ui/button";
 import { INITIAL_NOTIFICATIONS } from "@/data";
 import client from "../api/client";
 
-const NOTIFICATIONS_STORAGE_KEY = "fitaval_notifications";
+try { if (typeof window !== "undefined") window.localStorage.removeItem("fitaval_notifications"); } catch {}
+
 
 export { INITIAL_NOTIFICATIONS };
 
 export function useNotifications() {
-  const [notifications, setNotifications] = useState(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return INITIAL_NOTIFICATIONS;
-  });
+  const [notifications, setNotifications] = useState([]);
 
   const fetchBackendNotifications = useCallback(async () => {
     try {
@@ -59,14 +50,6 @@ export function useNotifications() {
     const interval = setInterval(fetchBackendNotifications, 15000);
     return () => clearInterval(interval);
   }, [fetchBackendNotifications]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [notifications]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -138,7 +121,10 @@ export function NotificationsDrawer({ open, onClose, notificationState }) {
       'Dashboard': '/dashboard',
     };
     if (appPresets[l]) return appPresets[l];
-    if (l.startsWith('/') || l.startsWith('http://') || l.startsWith('https://')) return l;
+    if (l.startsWith('/') && !l.startsWith('//') && !l.includes('\\')) return l;
+    if (l.startsWith('https://')) {
+      try { const parsed = new URL(l); return parsed.protocol === 'https:' ? parsed.href : ''; } catch { return ''; }
+    }
     return `/${l}`;
   };
 
@@ -147,8 +133,8 @@ export function NotificationsDrawer({ open, onClose, notificationState }) {
     const dest = resolveTargetRoute(n.linkTo);
     if (dest) {
       onClose();
-      if (dest.startsWith('http')) {
-        window.open(dest, '_blank');
+      if (dest.startsWith('https://')) {
+        window.open(dest, '_blank', 'noopener,noreferrer');
       } else {
         navigate(dest);
       }

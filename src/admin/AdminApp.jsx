@@ -32,11 +32,34 @@ function AdminAppContent() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [adminAuthorized, setAdminAuthorized] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+
   useEffect(() => {
+    let active = true;
+    const reject = () => {
+      if (active) {
+        setAdminAuthorized(false);
+        setAuthChecking(false);
+        window.location.assign('/login?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search));
+      }
+    };
     const session = getSession();
     if (!session || session.role !== 'admin') {
-      window.location.assign('/login?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search));
+      reject();
+      return () => { active = false; };
     }
+    httpClient.get('/auth/me/').then((response) => {
+      const currentUser = response?.data && typeof response.data === 'object' ? response.data : response;
+      if (currentUser?.role !== 'admin' && currentUser?.is_super_admin !== true) {
+        reject();
+        return;
+      }
+      if (active) setAdminAuthorized(true);
+    }).catch(reject).finally(() => {
+      if (active) setAuthChecking(false);
+    });
+    return () => { active = false; };
   }, []);
 
   const section = useMemo(() => {
@@ -534,6 +557,14 @@ function AdminAppContent() {
     adminClient,
     loading,
   };
+
+  if (authChecking || !adminAuthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        Verifying administrator access…
+      </div>
+    );
+  }
 
   return (
     <AppCtx.Provider value={ctx}>

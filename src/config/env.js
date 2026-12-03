@@ -41,10 +41,17 @@ export function validateEnv() {
   const warnings = [];
 
   if (IS_PROD) {
-    if (rawApiBase && (rawApiBase.includes('127.0.0.1') || rawApiBase.includes('localhost'))) {
-      errors.push(`VITE_API_BASE_URL (${rawApiBase}) points to localhost/127.0.0.1 in a production build.`);
-    } else if (!API_BASE) {
+    if (!API_BASE) {
       errors.push('Production API_BASE is empty or not configured.');
+    } else {
+      try {
+        const parsed = new URL(API_BASE);
+        if (parsed.protocol !== 'https:') errors.push('Production API_BASE must use HTTPS.');
+        if (parsed.username || parsed.password) errors.push('Production API_BASE must not contain embedded credentials.');
+        if (['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) errors.push('Production API_BASE cannot point to localhost.');
+      } catch {
+        errors.push('Production API_BASE must be a valid absolute HTTPS URL.');
+      }
     }
   }
 

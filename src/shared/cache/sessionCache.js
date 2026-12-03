@@ -34,6 +34,7 @@ class SessionCache {
     this.epoch = 0;
     this.scope = getScopeFromSession(tokenManager.getSession());
     this.queryClients = new Set();
+    this._purgeLegacyPersistentCache();
 
     tokenManager.onAuthChange((event, session) => {
       if (event === 'logout') {
@@ -48,6 +49,18 @@ class SessionCache {
         }
       }
     });
+  }
+
+
+  _purgeLegacyPersistentCache() {
+    const storage = ls();
+    if (!storage) return;
+    try {
+      for (let index = storage.length - 1; index >= 0; index -= 1) {
+        const key = storage.key(index);
+        if (key && key.startsWith(PREFIX)) storage.removeItem(key);
+      }
+    } catch { /* ignore browser storage restrictions */ }
   }
 
   registerQueryClient(qc) {
@@ -66,53 +79,17 @@ class SessionCache {
     }
   }
 
-  /**
-   * Synchronous read from memory, falling back to localStorage for
-   * persistence across browser reloads while logged in.
-   */
+  /** Synchronous, memory-only read. Sensitive CRM responses are never persisted. */
   get(key) {
     this._ensureCurrentScope();
     if (this.scope === 'anon') return undefined;
-
-    const fullKey = this._storageKey(key);
-    if (this.memory.has(fullKey)) {
-      return this.memory.get(fullKey);
-    }
-
-    const storage = ls();
-    if (!storage) return undefined;
-    try {
-      const raw = storage.getItem(fullKey);
-      if (!raw) return undefined;
-      const parsed = JSON.parse(raw);
-      if (parsed && 'data' in parsed) {
-        this.memory.set(fullKey, parsed.data);
-        return parsed.data;
-      }
-    } catch {
-      /* ignore corrupt entry */
-    }
-    return undefined;
+    return this.memory.get(this._storageKey(key));
   }
 
   set(key, data) {
     this._ensureCurrentScope();
     if (this.scope === 'anon') return;
-
-    const fullKey = this._storageKey(key);
-    this.memory.set(fullKey, data);
-
-    const storage = ls();
-    if (storage) {
-      try {
-        storage.setItem(
-          fullKey,
-          JSON.stringify({ ts: Date.now(), data })
-        );
-      } catch {
-        /* ignore quota errors */
-      }
-    }
+    this.memory.set(this._storageKey(key), data);
     this._notify(key, data);
   }
 
@@ -155,13 +132,9 @@ class SessionCache {
   invalidate(keyOrPrefix, { prefix = false } = {}) {
     this._ensureCurrentScope();
     const fullTarget = this._storageKey(keyOrPrefix);
-    const storage = ls();
 
     if (!prefix) {
       this.memory.delete(fullTarget);
-      try {
-        storage?.removeItem(fullTarget);
-      } catch {}
       this._notify(keyOrPrefix, undefined);
       return;
     }
@@ -170,16 +143,6 @@ class SessionCache {
       if (k.startsWith(fullTarget)) {
         this.memory.delete(k);
       }
-    }
-    if (storage) {
-      try {
-        for (let i = storage.length - 1; i >= 0; i--) {
-          const k = storage.key(i);
-          if (k && k.startsWith(fullTarget)) {
-            storage.removeItem(k);
-          }
-        }
-      } catch {}
     }
 
     for (const [subKey] of this.listeners.entries()) {

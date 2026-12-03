@@ -212,11 +212,11 @@ export default function ReversePennyDropWidget({ bankAccount, onAccountUpdated }
               {bankAccount.bank_name ? `${bankAccount.bank_name}${bankAccount.branch_name ? ` · ${bankAccount.branch_name}` : ""}` : "Verified Bank"}
             </p>
           </div>
-          {bankAccount.upi_vpa && (
+          {(bankAccount.upi_vpa_masked || bankAccount.upi_vpa) && (
             <div className="space-y-1 md:col-span-2">
               <span className="text-xs text-muted-foreground">Verified UPI ID</span>
               <p className="font-mono text-xs text-foreground bg-muted/40 p-1.5 rounded border border-border inline-block">
-                {bankAccount.upi_vpa}
+                {bankAccount.upi_vpa_masked || bankAccount.upi_vpa}
               </p>
             </div>
           )}

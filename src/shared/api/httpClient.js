@@ -62,39 +62,22 @@ function onRefreshFailed(error) {
  * Attempts to refresh the JWT access token using the stored refresh token.
  */
 async function refreshAccessToken() {
-  const refreshToken = tokenManager.getRefreshToken();
-  if (!refreshToken) {
-    throw new ApiError('No refresh token available', 401);
-  }
-
   const cleanBase = API_BASE.replace(/\/+$/, '');
   const response = await fetch(`${cleanBase}/auth/token/refresh/`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh: refreshToken }),
+    body: JSON.stringify({}),
   });
-
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new ApiError(
-      errorData.detail || 'Session expired. Please sign in again.',
-      response.status,
-      errorData
-    );
+    throw new ApiError(errorData.detail || 'Session expired. Please sign in again.', response.status, errorData);
   }
-
   const json = await response.json();
   const data = json?.data && typeof json.data === 'object' ? json.data : json;
   const newAccessToken = data.access || data.access_token || data.token;
-  if (!newAccessToken) {
-    throw new ApiError('Invalid refresh token response shape', 500, json);
-  }
-
+  if (!newAccessToken) throw new ApiError('Invalid refresh token response shape', 500, json);
   tokenManager.setAccessToken(newAccessToken);
-  if (data.refresh || data.refresh_token) {
-    tokenManager.setRefreshToken(data.refresh || data.refresh_token);
-  }
-
   return newAccessToken;
 }
 
@@ -164,6 +147,7 @@ export async function httpClient(endpoint, options = {}) {
   try {
     const response = await fetch(url, {
       ...fetchOptions,
+      credentials: fetchOptions.credentials || 'include',
       headers,
       signal: controller.signal,
     });

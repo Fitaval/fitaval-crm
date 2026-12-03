@@ -102,7 +102,7 @@ export default function Register() {
             autoFocus
             value={code}
             onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, ''));
+              setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
               setError('');
               setNote('');
             }}

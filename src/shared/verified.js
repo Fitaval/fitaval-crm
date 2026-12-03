@@ -1,65 +1,33 @@
-// Gym verification ("blue tick"). Set by the Super Admin, shown in the CRM.
-// Mock storage: one localStorage map {gymId: true}. Replace with a `verified` flag on the gym record from the API.
+// Gym verification display state. The backend gym record is authoritative.
 import { useEffect, useState } from 'react';
 
-const KEY = 'fitaval_verified_gyms';
 const EVT = 'fitaval-verified-change';
+const verificationByGym = new Map();
+try { if (typeof window !== 'undefined') window.localStorage.removeItem('fitaval_verified_gyms'); } catch { /* ignore */ }
+export const CRM_GYM_ID = '';
 
-/** The admin gym that the demo CRM account (owner@fitaval.com) belongs to. */
-export const CRM_GYM_ID = 'GYM001';
-
-function read() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-  } catch {
-    return {};
-  }
-}
-
-export const isVerified = (id) => {
-  const m = read();
-  if (id && typeof m[id] === 'boolean') return m[id];
-  if (typeof m[CRM_GYM_ID] === 'boolean') return m[CRM_GYM_ID];
-  return false;
-};
+export const isVerified = (id) => Boolean(id && verificationByGym.get(String(id)) === true);
 
 export function setVerified(id, on, emit = true) {
-  const m = read();
+  if (!id) return;
+  const key = String(id);
   const flag = Boolean(on);
-  const changed = (id && m[id] !== flag) || m[CRM_GYM_ID] !== flag;
-  if (id) m[id] = flag;
-  m[CRM_GYM_ID] = flag;
-  if (!changed) return;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(m));
-  } catch {
-    /* storage blocked: tick just won't persist */
-  }
-  if (emit) {
-    window.dispatchEvent(new CustomEvent(EVT, { detail: { id, verified: flag } }));
+  if (verificationByGym.get(key) === flag) return;
+  verificationByGym.set(key, flag);
+  if (emit && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(EVT, { detail: { id: key, verified: flag } }));
   }
 }
 
-/** Live value; updates when changed here or in another tab. */
 export function useVerified(id) {
-  const [v, setV] = useState(() => isVerified(id));
+  const [value, setValue] = useState(() => isVerified(id));
   useEffect(() => {
-    const sync = (e) => {
-      if (e?.detail && typeof e.detail.verified === 'boolean') {
-        if (!id || e.detail.id === id || e.detail.id === CRM_GYM_ID) {
-          setV(e.detail.verified);
-          return;
-        }
-      }
-      setV(isVerified(id));
+    const sync = (event) => {
+      if (!event?.detail || event.detail.id === String(id)) setValue(isVerified(id));
     };
     sync();
     window.addEventListener(EVT, sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener(EVT, sync);
-      window.removeEventListener('storage', sync);
-    };
+    return () => window.removeEventListener(EVT, sync);
   }, [id]);
-  return v;
+  return value;
 }

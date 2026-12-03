@@ -1,171 +1,73 @@
 /**
- * Secure Token & Session Manager
- *
- * Implements hardened token handling:
- * 1. Keeps active access token in runtime memory for optimal XSS defense.
- * 2. Mirrors session state in sessionStorage (isolated per tab, cleared on tab close).
- * 3. Supports refresh token persistence and rotation for seamless JWT renewal.
- * 4. Provides broadcast events for auth changes (logout, refresh, 401 unauthenticated).
+ * Browser session manager.
+ * Access JWTs are held only in memory. Refresh JWTs are held by the API as a
+ * Secure, HttpOnly cookie and are never readable by application JavaScript.
+ * sessionStorage contains non-secret UI metadata only.
  */
-
-const STORAGE_KEYS = {
-  SESSION: 'fitaval_session',
-  REFRESH_TOKEN: 'fitaval_refresh_token',
-};
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days (1 month)
-
-// In-memory access token cache (primary safeguard against localStorage XSS)
+const STORAGE_KEYS = { SESSION: 'fitaval_session', LEGACY_REFRESH: 'fitaval_refresh_token' };
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 let memoryAccessToken = null;
-let memoryRefreshToken = null;
 const authListeners = new Set();
 
 function ss() {
-  if (typeof window !== 'undefined' && window.sessionStorage) {
-    return window.sessionStorage;
-  }
-  return null;
+  try { return typeof window !== 'undefined' ? window.sessionStorage : null; }
+  catch { return null; }
 }
-
 function ls() {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage;
-  }
-  return null;
+  try { return typeof window !== 'undefined' ? window.localStorage : null; }
+  catch { return null; }
 }
-
 function notifyListeners(event, data) {
   authListeners.forEach((listener) => {
-    try {
-      listener(event, data);
-    } catch (err) {
-      console.error('Error in auth listener:', err);
-    }
+    try { listener(event, data); } catch (err) { console.error('Auth listener failed:', err); }
   });
 }
 
 export const tokenManager = {
-  getAccessToken() {
-    if (memoryAccessToken) return memoryAccessToken;
-    try {
-      const raw = ls()?.getItem(STORAGE_KEYS.SESSION) || ss()?.getItem(STORAGE_KEYS.SESSION);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.expiresAt && Date.now() > parsed.expiresAt) {
-          this.clearSession();
-          return null;
-        }
-        if (parsed?.token) {
-          memoryAccessToken = parsed.token;
-          return memoryAccessToken;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-    return null;
-  },
-
-  setAccessToken(token) {
-    memoryAccessToken = token;
-    try {
-      const raw = ls()?.getItem(STORAGE_KEYS.SESSION) || ss()?.getItem(STORAGE_KEYS.SESSION);
-      if (raw) {
-        const session = JSON.parse(raw);
-        session.token = token;
-        ls()?.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
-      }
-    } catch {
-      /* ignore */
-    }
-  },
-
-  getRefreshToken() {
-    if (memoryRefreshToken) return memoryRefreshToken;
-    try {
-      const token = ls()?.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-      if (token) {
-        memoryRefreshToken = token;
-        return token;
-      }
-    } catch {
-      /* ignore */
-    }
-    return null;
-  },
-
-  setRefreshToken(token) {
-    memoryRefreshToken = token;
-    try {
-      if (token) {
-        ls()?.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
-      } else {
-        ls()?.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-      }
-    } catch {
-      /* ignore */
-    }
-  },
-
+  getAccessToken() { return memoryAccessToken; },
+  setAccessToken(token) { memoryAccessToken = token || null; },
+  // Refresh tokens must never be read or written by frontend JavaScript.
+  getRefreshToken() { return null; },
+  setRefreshToken() {},
   getSession() {
     try {
-      const raw = ls()?.getItem(STORAGE_KEYS.SESSION) || ss()?.getItem(STORAGE_KEYS.SESSION);
-      if (raw) {
-        const session = JSON.parse(raw);
-        if (session?.expiresAt && Date.now() > session.expiresAt) {
-          this.clearSession();
-          return null;
-        }
-        if (memoryAccessToken) {
-          session.token = memoryAccessToken;
-        }
-        return session;
+      // Remove legacy browser-persisted JWTs from previous releases.
+      ls()?.removeItem(STORAGE_KEYS.SESSION);
+      ls()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
+      ss()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
+      const raw = ss()?.getItem(STORAGE_KEYS.SESSION);
+      if (!raw) return null;
+      const session = JSON.parse(raw);
+      if (session?.expiresAt && Date.now() > session.expiresAt) {
+        this.clearSession();
+        return null;
       }
-    } catch {
-      /* ignore */
-    }
-    return null;
+      return { ...session, token: memoryAccessToken };
+    } catch { return null; }
   },
-
-  setSession(session, { refreshToken } = {}) {
-    if (!session) {
-      this.clearSession();
-      return;
-    }
-    const persistedSession = {
-      ...session,
-      expiresAt: session.expiresAt || Date.now() + SESSION_TTL_MS,
-    };
-    memoryAccessToken = persistedSession.token || null;
-    if (refreshToken) {
-      this.setRefreshToken(refreshToken);
-    }
-
+  setSession(session) {
+    if (!session) { this.clearSession(); return; }
+    const { token, refreshToken, refresh_token, ...safeSession } = session;
+    memoryAccessToken = token || null;
+    const persisted = { ...safeSession, expiresAt: safeSession.expiresAt || Date.now() + SESSION_TTL_MS };
     try {
-      ls()?.setItem(STORAGE_KEYS.SESSION, JSON.stringify(persistedSession));
-      ss()?.removeItem(STORAGE_KEYS.SESSION);
-    } catch {
-      /* ignore */
-    }
-
-    notifyListeners('login', persistedSession);
+      ss()?.setItem(STORAGE_KEYS.SESSION, JSON.stringify(persisted));
+      // Remove credentials written by older versions of Fitaval.
+      ls()?.removeItem(STORAGE_KEYS.SESSION);
+      ls()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
+      ss()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
+    } catch { /* storage can be disabled by browser policy */ }
+    notifyListeners('login', { ...persisted, token: null });
   },
-
   clearSession() {
     memoryAccessToken = null;
-    memoryRefreshToken = null;
     try {
       ss()?.removeItem(STORAGE_KEYS.SESSION);
+      ss()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
       ls()?.removeItem(STORAGE_KEYS.SESSION);
-      ls()?.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    } catch {
-      /* ignore */
-    }
+      ls()?.removeItem(STORAGE_KEYS.LEGACY_REFRESH);
+    } catch { /* ignore storage failures */ }
     notifyListeners('logout', null);
   },
-
-  onAuthChange(callback) {
-    authListeners.add(callback);
-    return () => authListeners.delete(callback);
-  },
+  onAuthChange(callback) { authListeners.add(callback); return () => authListeners.delete(callback); },
 };
-

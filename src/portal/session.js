@@ -75,7 +75,6 @@ export async function login(email, password, { realm = '' } = {}) {
     );
 
     const token = data.access_token || data.access || data.token || data.key;
-    const refreshToken = data.refresh_token || data.refresh;
     const user = data.user || { email: e, name: e.split('@')[0] };
     const rawRole = (user.role || data.role || '').toLowerCase();
     const role = rawRole.includes('admin') ? 'admin' : 'crm';
@@ -87,7 +86,7 @@ export async function login(email, password, { realm = '' } = {}) {
     if (role === 'admin') {
       startSession(
         { role: 'admin', email: user.email || e, name: user.name, token, user },
-        { refreshToken }
+        {}
       );
       return { ok: true, role: 'admin' };
     }
@@ -95,7 +94,7 @@ export async function login(email, password, { realm = '' } = {}) {
     startCrmSession(
       { id: user.id, name: user.name || e.split('@')[0], email: user.email || e, ...user },
       token,
-      { refreshToken }
+      {}
     );
     return { ok: true, role: 'crm' };
   } catch (err) {
@@ -120,7 +119,7 @@ export function clearSession() {
 
 export async function logout() {
   try {
-    await httpClient.post('/auth/logout/', {}, { skipAuth: false, retryOn401: false }).catch(() => {});
+    await httpClient.post('/auth/logout/', {}, { skipAuth: false, retryOn401: true }).catch(() => {});
   } catch {
     /* ignore */
   }
@@ -153,7 +152,7 @@ export async function signUp(email, password, meta = {}) {
       },
       { skipAuth: true, retryOn401: false }
     );
-    ss()?.setItem(PENDING_KEY, JSON.stringify({ email: e, password, owner_name, gym_name, phone }));
+    ss()?.setItem(PENDING_KEY, JSON.stringify({ email: e, owner_name, gym_name, phone }));
     return { ok: true, email: e };
   } catch (err) {
     return { ok: false, error: err.message || 'Unable to connect to registration server.' };
@@ -175,7 +174,7 @@ export async function resendSignUpOtp(email) {
 }
 
 export async function verifySignUp(code) {
-  if (!/^\d{4,8}$/.test(code || '')) return { ok: false, error: 'Enter the verification code.' };
+  if (!/^\d{4}$/.test(code || '')) return { ok: false, error: 'Enter the verification code.' };
   let pending = {};
   try {
     pending = JSON.parse(ss()?.getItem(PENDING_KEY) || '{}');
@@ -197,12 +196,10 @@ export async function verifySignUp(code) {
         gym_name,
         owner_name,
         phone: pending.phone || '',
-        password: pending.password,
       },
       { skipAuth: true, retryOn401: false }
     );
     const token = data.access_token || data.access || data.token;
-    const refreshToken = data.refresh_token || data.refresh;
     const rawUser = data.user || {};
     const resolvedOwnerName = rawUser.owner_name || rawUser.name || owner_name;
     const resolvedGymName = rawUser.gym_name || gym_name;
@@ -214,7 +211,7 @@ export async function verifySignUp(code) {
       email: rawUser.email || pending.email,
     };
     ss()?.removeItem(PENDING_KEY);
-    startCrmSession(user, token, { refreshToken });
+    startCrmSession(user, token);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message || 'Verification failed. Please try again.' };

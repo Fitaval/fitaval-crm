@@ -322,10 +322,10 @@ export function ReviewModal({ g, onClose, onDone }) {
                   {bankAcc.name_at_bank || '—'}
                 </p>
               </div>
-              {bankAcc.upi_vpa && (
+              {(bankAcc.upi_vpa_masked || bankAcc.upi_vpa) && (
                 <div className="col-span-2">
                   <span className="text-zinc-500">Verified UPI ID:</span>
-                  <p className="font-mono text-zinc-800 dark:text-zinc-200">{bankAcc.upi_vpa}</p>
+                  <p className="font-mono text-zinc-800 dark:text-zinc-200">{bankAcc.upi_vpa_masked || bankAcc.upi_vpa}</p>
                 </div>
               )}
             </div>

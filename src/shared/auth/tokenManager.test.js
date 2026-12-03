@@ -14,10 +14,11 @@ describe('tokenManager', () => {
     expect(tokenManager.getAccessToken()).toBe('test-token-123');
   });
 
-  it('stores and retrieves refresh token', () => {
-    expect(tokenManager.getRefreshToken()).toBeNull();
+  it('never exposes or persists refresh tokens to JavaScript', () => {
     tokenManager.setRefreshToken('test-refresh-456');
-    expect(tokenManager.getRefreshToken()).toBe('test-refresh-456');
+    expect(tokenManager.getRefreshToken()).toBeNull();
+    expect(window.localStorage.getItem('fitaval_refresh_token')).toBeNull();
+    expect(window.sessionStorage.getItem('fitaval_refresh_token')).toBeNull();
   });
 
   it('manages session state correctly', () => {
@@ -33,7 +34,9 @@ describe('tokenManager', () => {
     expect(current).not.toBeNull();
     expect(current.email).toBe('owner@gym.com');
     expect(current.token).toBe('token-abc');
-    expect(tokenManager.getRefreshToken()).toBe('refresh-xyz');
+    expect(tokenManager.getRefreshToken()).toBeNull();
+    expect(window.sessionStorage.getItem('fitaval_session')).not.toContain('token-abc');
+    expect(window.localStorage.getItem('fitaval_session')).toBeNull();
   });
 
   it('clears all session and token data on clearSession()', () => {

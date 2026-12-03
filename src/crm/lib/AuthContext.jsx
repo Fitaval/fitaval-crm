@@ -1,34 +1,15 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { client } from '@/api/client';
-import { getSession } from '../../portal/session';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const getInitialUser = () => {
-    try {
-      const session = getSession();
-      if (session?.role === 'crm') {
-        return session.user || {
-          id: session.id || 'usr_owner',
-          name: session.name || 'Gym Owner',
-          email: session.email || 'owner@fitaval.com',
-          role: 'owner',
-        };
-      }
-    } catch {
-      // ignore
-    }
-    return null;
-  };
-
-  const initialUser = getInitialUser();
-  const [user, setUser] = useState(initialUser);
-  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(initialUser));
-  const [isLoadingAuth, setIsLoadingAuth] = useState(!initialUser);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
   const [authError, setAuthError] = useState(null);
-  const [authChecked, setAuthChecked] = useState(Boolean(initialUser));
+  const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null);
 
   useEffect(() => {
@@ -54,9 +35,7 @@ export const AuthProvider = ({ children }) => {
 
   const checkUserAuth = async () => {
     try {
-      if (!initialUser) {
-        setIsLoadingAuth(true);
-      }
+      setIsLoadingAuth(true);
       const currentUser = await client.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);

@@ -198,10 +198,10 @@ export const client = {
 
       try {
         const user = await apiRequest('/auth/me/');
-        startSession({ ...session, user });
+        startSession({ ...session, token: tokenManager.getAccessToken(), user });
         return user;
       } catch (e) {
-        if (session?.user) return session.user;
+        // Cached profile metadata is not proof of an authenticated session.
         throw e;
       }
     },
@@ -230,7 +230,7 @@ export const client = {
     },
 
     isAuthenticated() {
-      return Boolean(tokenManager.getAccessToken() || getSession()?.token);
+      return Boolean(tokenManager.getAccessToken() || getSession());
     },
   },
 
