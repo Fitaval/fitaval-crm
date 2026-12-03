@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import {
   Users,
   Plus,
@@ -62,10 +63,36 @@ import {
 
 export default function Members() {
   const { toast } = useToast();
-  const [members, setMembers] = useState([]);
-  const [plans, setPlans] = useState([]);
-  const [trainers, setTrainers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const {
+    data: rawMembers,
+    setData: setMembers,
+    isLoading: membersLoading,
+    refetch: refetchMembers,
+  } = useSessionQuery(
+    "crm:entity:members:list:-created_date:500",
+    () => client.entities.Member.list("-created_date", 500),
+    { initialData: [] }
+  );
+  const {
+    data: rawPlans,
+    refetch: refetchPlans,
+  } = useSessionQuery(
+    "crm:entity:plans:list:-created_date:100",
+    () => client.entities.MembershipPlan.list("-created_date", 100),
+    { initialData: [] }
+  );
+  const {
+    data: rawTrainers,
+    refetch: refetchTrainers,
+  } = useSessionQuery(
+    "crm:entity:trainers:list:-created_date:100",
+    () => client.entities.Trainer.list("-created_date", 100),
+    { initialData: [] }
+  );
+  const members = useMemo(() => (Array.isArray(rawMembers) ? rawMembers : []), [rawMembers]);
+  const plans = useMemo(() => (Array.isArray(rawPlans) ? rawPlans : []), [rawPlans]);
+  const trainers = useMemo(() => (Array.isArray(rawTrainers) ? rawTrainers : []), [rawTrainers]);
+  const loading = membersLoading && members.length === 0;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
@@ -106,15 +133,7 @@ export default function Members() {
 
   const fetchData = async () => {
     try {
-      if (members.length === 0) setLoading(true);
-      const [m, p, t] = await Promise.all([
-        client.entities.Member.list("-created_date", 500),
-        client.entities.MembershipPlan.list("-created_date", 100),
-        client.entities.Trainer.list("-created_date", 100),
-      ]);
-      setMembers(m);
-      setPlans(p);
-      setTrainers(t);
+      await Promise.all([refetchMembers(), refetchPlans(), refetchTrainers()]);
     } catch (e) {
       console.error(e);
       toast({
@@ -122,14 +141,8 @@ export default function Members() {
         description: e.message,
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
 
   const handlePlanOrDateChange = (newPlanId, newStartDate) => {
     if (!newPlanId || newPlanId === "none") {

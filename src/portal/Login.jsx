@@ -16,11 +16,6 @@ function safeReturnTo(role) {
 }
 
 export default function Login() {
-  const isAdminLogin =
-    typeof window !== 'undefined' &&
-    (window.location.pathname === '/admin/login' ||
-      (new URLSearchParams(window.location.search).get('returnTo') || '').startsWith('/admin'));
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -50,8 +45,7 @@ export default function Login() {
     setLoading(true);
     setNeedsVerification(false);
     setPortalSelection(false);
-    const realm = explicitRealm || (isAdminLogin ? 'admin' : '');
-    const res = await login(email, password, { realm });
+    const res = await login(email, password, { realm: explicitRealm });
     if (!res.ok) {
       setLoading(false);
       if (res.needsVerification) {
@@ -73,12 +67,8 @@ export default function Login() {
 
   return (
     <AuthShell
-      title={isAdminLogin ? 'Admin Panel Sign In' : 'Welcome back'}
-      sub={
-        isAdminLogin
-          ? 'Sign in with your Super Admin credentials.'
-          : "Sign in to continue. We'll take you to the right place."
-      }
+      title="Welcome back"
+      sub="Sign in to continue. We'll take you to the right place."
       footer={<>New gym owner? <a href="/register">Create an account</a> · <a href="/forgot-password">Forgot password?</a></>}
     >
       <form onSubmit={submit} noValidate>

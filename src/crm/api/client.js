@@ -150,22 +150,28 @@ export const client = {
 
   wallet: {
     async get() {
-      return await apiRequest('/crm/wallet/');
+      return sessionCache.fetchAndCache('crm:wallet:summary', () => apiRequest('/crm/wallet/'));
     },
     async withdraw(amount) {
-      return await apiRequest('/crm/wallet/withdraw/', {
+      const res = await apiRequest('/crm/wallet/withdraw/', {
         method: 'POST',
         body: JSON.stringify({ amount }),
       });
+      sessionCache.invalidate('crm:wallet:', { prefix: true });
+      sessionCache.invalidate('crm:entity:wallet/transactions:', { prefix: true });
+      sessionCache.invalidate('crm:dashboard:', { prefix: true });
+      return res;
     },
     async withdrawals() {
-      return await apiRequest('/crm/wallet/withdrawals/');
+      return sessionCache.fetchAndCache('crm:wallet:withdrawals', () =>
+        apiRequest('/crm/wallet/withdrawals/')
+      );
     },
   },
 
   bankAccount: {
     async get() {
-      return await apiRequest('/crm/bank-account/');
+      return sessionCache.fetchAndCache('crm:bank-account', () => apiRequest('/crm/bank-account/'));
     },
     async initiateRPD() {
       return await apiRequest('/crm/bank-account/rpd-initiate/', {
@@ -173,7 +179,9 @@ export const client = {
       });
     },
     async rpdStatus() {
-      return await apiRequest('/crm/bank-account/rpd-status/');
+      const res = await apiRequest('/crm/bank-account/rpd-status/');
+      sessionCache.invalidate('crm:bank-account');
+      return res;
     },
   },
 

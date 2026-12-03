@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { getImageUrl } from "@/utils/imageUrl";
 import {
   Dumbbell,
@@ -55,9 +56,28 @@ import { SPECIALIZATION_OPTIONS, STAFF_ROLE_FILTERS, STAFF_PAGE_TABS } from "@/d
 
 export default function Trainers() {
   const { toast } = useToast();
-  const [trainers, setTrainers] = useState([]);
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const {
+    data: rawTrainers,
+    setData: setTrainers,
+    isLoading: trainersLoading,
+    refetch: refetchTrainers,
+  } = useSessionQuery(
+    "crm:entity:trainers:list:-created_date:100",
+    () => client.entities.Trainer.list("-created_date", 100),
+    { initialData: [] }
+  );
+  const {
+    data: rawMembers,
+    setData: setMembers,
+    refetch: refetchMembers,
+  } = useSessionQuery(
+    "crm:entity:members:list:-created_date:500",
+    () => client.entities.Member.list("-created_date", 500),
+    { initialData: [] }
+  );
+  const trainers = useMemo(() => (Array.isArray(rawTrainers) ? rawTrainers : []), [rawTrainers]);
+  const members = useMemo(() => (Array.isArray(rawMembers) ? rawMembers : []), [rawMembers]);
+  const loading = trainersLoading && trainers.length === 0;
   const [search, setSearch] = useState("");
 
   // Mobile Bottom Action Sheet for "⋮"
@@ -101,13 +121,7 @@ export default function Trainers() {
 
   const fetchData = async () => {
     try {
-      if (trainers.length === 0) setLoading(true);
-      const [t, m] = await Promise.all([
-        client.entities.Trainer.list("-created_date", 100),
-        client.entities.Member.list("-created_date", 500),
-      ]);
-      setTrainers(t);
-      setMembers(m);
+      await Promise.all([refetchTrainers(), refetchMembers()]);
     } catch (e) {
       console.error(e);
       toast({
@@ -115,14 +129,8 @@ export default function Trainers() {
         description: e.message,
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
 
   const membersByTrainer = useMemo(() => {
     const map = {};

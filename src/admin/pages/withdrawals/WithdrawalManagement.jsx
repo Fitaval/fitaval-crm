@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSessionQuery } from '../../../shared/cache/useSessionQuery';
 import { Icon } from '../../components/Icon';
 import { Badge } from '../../components/ui/Badge';
 import { Btn } from '../../components/ui/Button';
@@ -20,11 +21,27 @@ const STATUS_TABS = [
 
 export function WithdrawalManagement() {
   const { toast } = useApp();
-  const [withdrawals, setWithdrawals] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL');
   const [search, setSearch] = useState('');
-  
+
+  const queryParams = activeTab !== 'ALL' ? { status: activeTab } : {};
+  const queryKey = `admin:withdrawals:${new URLSearchParams(queryParams).toString()}`;
+  const {
+    data: rawWithdrawals,
+    isLoading: withdrawalsLoading,
+    error: withdrawalsError,
+    refetch: fetchWithdrawals,
+  } = useSessionQuery(
+    queryKey,
+    () => adminClient.withdrawals.list(queryParams),
+    { initialData: [] }
+  );
+  const withdrawals = useMemo(
+    () => (Array.isArray(rawWithdrawals) ? rawWithdrawals : rawWithdrawals?.results || []),
+    [rawWithdrawals]
+  );
+  const loading = withdrawalsLoading && withdrawals.length === 0;
+
   // Override Modal
   const [overrideItem, setOverrideItem] = useState(null);
   const [overrideAction, setOverrideAction] = useState('MARK_SUCCESS'); // MARK_SUCCESS | REVERT_TO_WALLET
@@ -32,29 +49,15 @@ export function WithdrawalManagement() {
   const [overrideReason, setOverrideReason] = useState('');
   const [submittingOverride, setSubmittingOverride] = useState(false);
 
-  const fetchWithdrawals = async () => {
-    setLoading(true);
-    try {
-      const params = {};
-      if (activeTab !== 'ALL') params.status = activeTab;
-      const res = await adminClient.withdrawals.list(params);
-      const list = Array.isArray(res) ? res : res?.results || [];
-      setWithdrawals(list);
-    } catch (err) {
-      console.error('Failed to load withdrawals', err);
+  useEffect(() => {
+    if (withdrawalsError) {
       toast({
         title: 'Error loading withdrawals',
-        desc: err.message || 'Could not fetch withdrawals list.',
+        desc: withdrawalsError.message || 'Could not fetch withdrawals list.',
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchWithdrawals();
-  }, [activeTab]);
+  }, [withdrawalsError, toast]);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return withdrawals;

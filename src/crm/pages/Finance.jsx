@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { Plus, TrendingUp, TrendingDown, Wallet, Calendar, CreditCard, Users, Dumbbell, FileSpreadsheet, Loader2 } from "lucide-react";
 import { EmptyState, PageHeader, Sheet, Badge } from "@/components/ui-shared";
 import { exportTransactionsToExcel } from "@/utils/exportExcel";
@@ -32,9 +33,23 @@ export const formatPaymentMethod = (method) => {
 
 export default function Finance() {
   const { toast } = useToast();
-  const [transactions, setTransactions] = useState([]);
-  const [trainers, setTrainers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const {
+    data: rawTransactions,
+    setData: setTransactions,
+    isLoading: txLoading,
+  } = useSessionQuery(
+    "crm:entity:transactions:list:-date:500",
+    () => client.entities.Transaction.list("-date", 500),
+    { initialData: [] }
+  );
+  const { data: rawTrainers } = useSessionQuery(
+    "crm:entity:trainers:list:-created_date:100",
+    () => client.entities.Trainer.list("-created_date", 100),
+    { initialData: [] }
+  );
+  const transactions = useMemo(() => (Array.isArray(rawTransactions) ? rawTransactions : []), [rawTransactions]);
+  const trainers = useMemo(() => (Array.isArray(rawTrainers) ? rawTrainers : []), [rawTrainers]);
+  const loading = txLoading && transactions.length === 0;
   const [tab, setTab] = useState("all");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,23 +69,6 @@ export default function Finance() {
     staff_member_id: "",
     trainer_id: "",
   });
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [t, trns] = await Promise.all([
-          client.entities.Transaction.list("-date", 500),
-          client.entities.Trainer.list("-created_date", 100),
-        ]);
-        setTransactions(t);
-        setTrainers(trns || []);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
 
   const filteredTx = useMemo(() => {
     const now = new Date();

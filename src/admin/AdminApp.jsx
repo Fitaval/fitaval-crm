@@ -32,8 +32,10 @@ function AdminAppContent() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [adminAuthorized, setAdminAuthorized] = useState(false);
-  const [authChecking, setAuthChecking] = useState(true);
+  const initialAdminSession = getSession();
+  const hasAdminSession = Boolean(initialAdminSession?.token && initialAdminSession?.role === 'admin');
+  const [adminAuthorized, setAdminAuthorized] = useState(hasAdminSession);
+  const [authChecking, setAuthChecking] = useState(!hasAdminSession);
 
   useEffect(() => {
     let active = true;
@@ -138,12 +140,15 @@ function AdminAppContent() {
   const [feed, setFeed] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch live admin data from Django backend on mount
+  // Fetch live admin data from Django backend on mount and silently refresh on tab focus
   useEffect(() => {
     let isMounted = true;
-    async function loadAdminBackendData() {
+    let lastFetchedAt = 0;
+
+    async function loadAdminBackendData({ background = false } = {}) {
+      lastFetchedAt = Date.now();
       try {
-        setLoading(true);
+        if (!background) setLoading(true);
         const [gymsRes, approvalsRes, usersRes, auditRes, meRes] = await Promise.all([
           adminClient.gyms.list().catch((e) => {
             console.error('Failed to load gyms:', e);
@@ -326,8 +331,21 @@ function AdminAppContent() {
     }
 
     loadAdminBackendData();
+
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Date.now() - lastFetchedAt >= 10000) {
+        loadAdminBackendData({ background: true });
+      }
+    };
+
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
   }, []);
 

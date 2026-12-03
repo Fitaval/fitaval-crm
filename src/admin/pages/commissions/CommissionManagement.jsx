@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSessionQuery } from '../../../shared/cache/useSessionQuery';
 import { Icon } from '../../components/Icon';
 import { Badge } from '../../components/ui/Badge';
 import { Btn } from '../../components/ui/Button';
@@ -12,35 +13,36 @@ import { cx } from '../../lib/utils';
 
 export function CommissionManagement() {
   const { toast } = useApp();
-  const [gyms, setGyms] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: rawCommissions,
+    isLoading: commissionsLoading,
+    error: commissionsError,
+    refetch: fetchCommissions,
+  } = useSessionQuery(
+    'admin:commissions:',
+    () => adminClient.commissions.list(),
+    { initialData: [] }
+  );
+  const gyms = useMemo(
+    () => (Array.isArray(rawCommissions) ? rawCommissions : rawCommissions?.results || []),
+    [rawCommissions]
+  );
+  const loading = commissionsLoading && gyms.length === 0;
   const [search, setSearch] = useState('');
   const [editGym, setEditGym] = useState(null);
   const [newRate, setNewRate] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const fetchCommissions = async () => {
-    setLoading(true);
-    try {
-      const res = await adminClient.commissions.list();
-      const list = Array.isArray(res) ? res : res?.results || [];
-      setGyms(list);
-    } catch (err) {
-      console.error('Failed to load gym commissions', err);
+  useEffect(() => {
+    if (commissionsError) {
       toast({
         title: 'Error loading commissions',
-        desc: err.message || 'Could not fetch commissions list.',
+        desc: commissionsError.message || 'Could not fetch commissions list.',
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchCommissions();
-  }, []);
+  }, [commissionsError, toast]);
 
   const filteredGyms = useMemo(() => {
     if (!search.trim()) return gyms;

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { format, addMonths, differenceInDays } from "date-fns";
 import { Check, Crown, CreditCard, Receipt, AlertTriangle, RefreshCw, Users, Dumbbell, CalendarClock } from "lucide-react";
 import { PageHeader, Badge, EmptyState, MobileBottomSheet } from "@/components/ui-shared";
@@ -60,9 +61,37 @@ function UsageMeter({ icon: Icon, label, used, limit }) {
 
 export default function Subscription() {
   const { toast } = useToast();
-  const [sub, setSub] = useState(null);
-  const [usage, setUsage] = useState({ members: 0, staff: 0 });
-  const [loading, setLoading] = useState(false);
+  const {
+    data: rawSubs,
+    setData: setRawSubs,
+    isLoading: subsLoading,
+    error: subsError,
+  } = useSessionQuery(
+    "crm:entity:subscription:list:-created_date:5",
+    () => client.entities.Subscription.list("-created_date", 5),
+    { initialData: [] }
+  );
+  const { data: rawMembers } = useSessionQuery(
+    "crm:entity:members:list:-created_date:2000",
+    () => client.entities.Member.list("-created_date", 2000),
+    { initialData: [] }
+  );
+  const { data: rawTeam } = useSessionQuery(
+    "crm:entity:trainers:list:-created_date:500",
+    () => client.entities.Trainer.list("-created_date", 500),
+    { initialData: [] }
+  );
+
+  const sub = Array.isArray(rawSubs) ? rawSubs[0] || null : null;
+  const setSub = (nextSub) => setRawSubs((prev) => [nextSub, ...(Array.isArray(prev) ? prev.slice(1) : [])]);
+  const usage = useMemo(
+    () => ({
+      members: Array.isArray(rawMembers) ? rawMembers.length : 0,
+      staff: Array.isArray(rawTeam) ? rawTeam.length : 0,
+    }),
+    [rawMembers, rawTeam]
+  );
+  const loading = subsLoading && !sub;
   const [cycle, setCycle] = useState("monthly");
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [payMethod, setPayMethod] = useState("upi");
@@ -71,25 +100,16 @@ export default function Subscription() {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [subs, members, team] = await Promise.all([
-          client.entities.Subscription.list("-created_date", 5),
-          client.entities.Member.list("-created_date", 2000),
-          client.entities.Trainer.list("-created_date", 500),
-        ]);
-        const current = subs[0] || null;
-        setSub(current);
-        if (current) setCycle(current.billing_cycle || "monthly");
-        setUsage({ members: members.length, staff: team.length });
-      } catch (e) {
-        console.error(e);
-        toast({ title: "Failed to load subscription", description: e.message, variant: "destructive" });
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    if (sub?.billing_cycle) {
+      setCycle(sub.billing_cycle);
+    }
+  }, [sub?.billing_cycle]);
+
+  useEffect(() => {
+    if (subsError) {
+      toast({ title: "Failed to load subscription", description: subsError.message, variant: "destructive" });
+    }
+  }, [subsError, toast]);
 
   const currentPlan = sub ? getCrmPlan(sub.plan_id) : null;
   const daysLeft = sub?.renews_on ? differenceInDays(new Date(sub.renews_on), new Date()) : null;

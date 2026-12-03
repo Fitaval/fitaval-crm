@@ -1,15 +1,19 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { client } from '@/api/client';
+import { getSession } from '../../portal/session';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
+  const initialSession = getSession();
+  const hasToken = Boolean(initialSession?.token);
+
+  const [user, setUser] = useState(initialSession?.user || (hasToken ? initialSession : null));
+  const [isAuthenticated, setIsAuthenticated] = useState(hasToken);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(!hasToken);
+  const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(false);
   const [authError, setAuthError] = useState(null);
-  const [authChecked, setAuthChecked] = useState(false);
+  const [authChecked, setAuthChecked] = useState(hasToken);
   const [appPublicSettings, setAppPublicSettings] = useState(null);
 
   useEffect(() => {
@@ -18,14 +22,14 @@ export const AuthProvider = ({ children }) => {
 
   const checkAppState = async () => {
     try {
-      setIsLoadingPublicSettings(true);
       setAuthError(null);
-
-      const publicSettings = await client.app.getPublicSettings();
-      setAppPublicSettings(publicSettings);
-
-      await checkUserAuth();
-      setIsLoadingPublicSettings(false);
+      const [publicSettings] = await Promise.all([
+        client.app.getPublicSettings().catch(() => null),
+        checkUserAuth(),
+      ]);
+      if (publicSettings) {
+        setAppPublicSettings(publicSettings);
+      }
     } catch (error) {
       console.error('App state check failed:', error);
       setIsLoadingPublicSettings(false);
@@ -35,7 +39,9 @@ export const AuthProvider = ({ children }) => {
 
   const checkUserAuth = async () => {
     try {
-      setIsLoadingAuth(true);
+      if (!getSession()?.token) {
+        setIsLoadingAuth(true);
+      }
       const currentUser = await client.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);

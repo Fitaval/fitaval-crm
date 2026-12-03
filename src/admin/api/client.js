@@ -70,35 +70,48 @@ export const adminClient = {
   approvals: {
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
-      return apiRequest('/admin/approvals' + (q ? `?${q}` : ''));
+      return sessionCache.fetchAndCache(`admin:approvals:${q}`, () =>
+        apiRequest('/admin/approvals' + (q ? `?${q}` : ''))
+      );
     },
 
     async review(id, note) {
-      return apiRequest(`/admin/approvals/${id}/review`, {
+      const res = await apiRequest(`/admin/approvals/${id}/review`, {
         method: 'POST',
         body: JSON.stringify({ note, internal_note: note }),
       });
+      sessionCache.invalidate('admin:approvals:', { prefix: true });
+      return res;
     },
 
     async approve(id, data = {}) {
-      return apiRequest(`/admin/approvals/${id}/approve`, {
+      const res = await apiRequest(`/admin/approvals/${id}/approve`, {
         method: 'POST',
         body: JSON.stringify(data),
       });
+      sessionCache.invalidate('admin:approvals:', { prefix: true });
+      sessionCache.invalidate('admin:gyms:', { prefix: true });
+      sessionCache.invalidate('admin:dashboard');
+      return res;
     },
 
     async reject(id, reason = '', note = '') {
-      return apiRequest(`/admin/approvals/${id}/reject`, {
+      const res = await apiRequest(`/admin/approvals/${id}/reject`, {
         method: 'POST',
         body: JSON.stringify({ reason, note, internal_note: note }),
       });
+      sessionCache.invalidate('admin:approvals:', { prefix: true });
+      sessionCache.invalidate('admin:dashboard');
+      return res;
     },
 
     async saveDocuments(id, documents) {
-      return apiRequest(`/admin/approvals/${id}/documents/`, {
+      const res = await apiRequest(`/admin/approvals/${id}/documents/`, {
         method: 'POST',
         body: JSON.stringify({ documents }),
       });
+      sessionCache.invalidate('admin:approvals:', { prefix: true });
+      return res;
     },
   },
 
@@ -118,7 +131,9 @@ export const adminClient = {
   users: {
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
-      return apiRequest('/admin/users' + (q ? `?${q}` : ''));
+      return sessionCache.fetchAndCache(`admin:users:${q}`, () =>
+        apiRequest('/admin/users' + (q ? `?${q}` : ''))
+      );
     },
 
     async get(id) {
@@ -206,7 +221,9 @@ export const adminClient = {
   audit: {
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
-      return apiRequest('/admin/audit-logs' + (q ? `?${q}` : ''));
+      return sessionCache.fetchAndCache(`admin:audit:${q}`, () =>
+        apiRequest('/admin/audit-logs' + (q ? `?${q}` : ''))
+      );
     },
 
     async log(action, model, obj, before, after) {
@@ -272,29 +289,41 @@ export const adminClient = {
   commissions: {
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
-      return apiRequest('/admin/commissions/' + (q ? `?${q}` : ''));
+      return sessionCache.fetchAndCache(`admin:commissions:${q}`, () =>
+        apiRequest('/admin/commissions/' + (q ? `?${q}` : ''))
+      );
     },
     async update(gymId, commission_percentage, reason = '') {
-      return apiRequest(`/admin/commissions/${gymId}/`, {
+      const res = await apiRequest(`/admin/commissions/${gymId}/`, {
         method: 'PATCH',
         body: JSON.stringify({ commission_percentage, reason }),
       });
+      sessionCache.invalidate('admin:commissions:', { prefix: true });
+      sessionCache.invalidate('admin:gyms:', { prefix: true });
+      sessionCache.invalidate(`admin:gym:${gymId}`);
+      return res;
     },
   },
 
   // 12. Reverse Penny Drop Bank Verification Review & Unlocking
   bankAccounts: {
     async approve(gymId, note = '') {
-      return apiRequest(`/admin/bank-accounts/${gymId}/approve/`, {
+      const res = await apiRequest(`/admin/bank-accounts/${gymId}/approve/`, {
         method: 'POST',
         body: JSON.stringify({ note }),
       });
+      sessionCache.invalidate('admin:gyms:', { prefix: true });
+      sessionCache.invalidate(`admin:gym:${gymId}`);
+      return res;
     },
     async unlock(gymId, reason = '') {
-      return apiRequest(`/admin/bank-accounts/${gymId}/unlock/`, {
+      const res = await apiRequest(`/admin/bank-accounts/${gymId}/unlock/`, {
         method: 'PATCH',
         body: JSON.stringify({ reason }),
       });
+      sessionCache.invalidate('admin:gyms:', { prefix: true });
+      sessionCache.invalidate(`admin:gym:${gymId}`);
+      return res;
     },
   },
 
@@ -302,13 +331,18 @@ export const adminClient = {
   withdrawals: {
     async list(params = {}) {
       const q = new URLSearchParams(params).toString();
-      return apiRequest('/admin/withdrawals/' + (q ? `?${q}` : ''));
+      return sessionCache.fetchAndCache(`admin:withdrawals:${q}`, () =>
+        apiRequest('/admin/withdrawals/' + (q ? `?${q}` : ''))
+      );
     },
     async override(id, action, utr = '', reason = '') {
-      return apiRequest(`/admin/withdrawals/${id}/override/`, {
+      const res = await apiRequest(`/admin/withdrawals/${id}/override/`, {
         method: 'POST',
         body: JSON.stringify({ action, bank_utr: utr, reason }),
       });
+      sessionCache.invalidate('admin:withdrawals:', { prefix: true });
+      sessionCache.invalidate('admin:dashboard');
+      return res;
     },
   },
 };

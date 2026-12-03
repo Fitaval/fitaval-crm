@@ -8,9 +8,14 @@ import { sessionCache } from './sessionCache';
  * - Preserves existing cached data on transient network errors
  * - Automatically updates when mutations call sessionCache.set / update / invalidate
  */
-export function useSessionQuery(cacheKey, fetcher, { enabled = true, initialData = undefined } = {}) {
+export function useSessionQuery(
+  cacheKey,
+  fetcher,
+  { enabled = true, initialData = undefined, refetchOnWindowFocus = true, focusThrottleMs = 10000 } = {}
+) {
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
+  const lastFetchRef = useRef(0);
 
   const [data, setData] = useState(() => {
     const cached = sessionCache.get(cacheKey);
@@ -22,6 +27,7 @@ export function useSessionQuery(cacheKey, fetcher, { enabled = true, initialData
 
   const revalidate = useCallback(async () => {
     if (!enabled || !cacheKey) return undefined;
+    lastFetchRef.current = Date.now();
     setIsFetching(true);
     setError(null);
     try {
@@ -52,12 +58,34 @@ export function useSessionQuery(cacheKey, fetcher, { enabled = true, initialData
       if (next !== undefined) {
         setData(next);
         setIsLoading(false);
+      } else {
+        // Cache was invalidated by a mutation: silently refresh in background
+        revalidate();
       }
     });
 
     revalidate();
-    return unsub;
-  }, [cacheKey, enabled, revalidate]);
+
+    if (!refetchOnWindowFocus || typeof window === 'undefined') {
+      return unsub;
+    }
+
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Date.now() - lastFetchRef.current >= focusThrottleMs) {
+        revalidate();
+      }
+    };
+
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
+    return () => {
+      unsub();
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [cacheKey, enabled, revalidate, refetchOnWindowFocus, focusThrottleMs]);
 
   return {
     data,

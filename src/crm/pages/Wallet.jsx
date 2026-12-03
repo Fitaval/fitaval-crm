@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import { 
   Wallet as WalletIcon, 
   ArrowDownLeft, 
@@ -22,10 +23,21 @@ import ReversePennyDropWidget from "@/components/ReversePennyDropWidget";
 import { format } from "date-fns";
 
 export default function Wallet() {
-  const [wallet, setWallet] = useState(null);
-  const [bankAccount, setBankAccount] = useState(null);
-  const [withdrawals, setWithdrawals] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: wallet,
+    isLoading: walletLoading,
+    refetch: refetchWallet,
+  } = useSessionQuery("crm:wallet:summary", () => client.wallet.get(), { initialData: null });
+  const {
+    data: bankAccount,
+    refetch: refetchBankAccount,
+  } = useSessionQuery("crm:bank-account", () => client.bankAccount.get(), { initialData: null });
+  const {
+    data: rawWithdrawals,
+    refetch: refetchWithdrawals,
+  } = useSessionQuery("crm:wallet:withdrawals", () => client.wallet.withdrawals(), { initialData: [] });
+  const withdrawals = useMemo(() => (Array.isArray(rawWithdrawals) ? rawWithdrawals : []), [rawWithdrawals]);
+  const loading = walletLoading && !wallet;
 
   // Withdraw Modal State
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -35,32 +47,8 @@ export default function Wallet() {
   const [withdrawSuccess, setWithdrawSuccess] = useState("");
 
   const loadAllData = useCallback(async () => {
-    try {
-      const [walletRes, bankRes, withdrawalsRes] = await Promise.allSettled([
-        client.wallet.get(),
-        client.bankAccount.get(),
-        client.wallet.withdrawals(),
-      ]);
-
-      if (walletRes.status === "fulfilled" && walletRes.value) {
-        setWallet(walletRes.value);
-      }
-      if (bankRes.status === "fulfilled" && bankRes.value) {
-        setBankAccount(bankRes.value);
-      }
-      if (withdrawalsRes.status === "fulfilled" && Array.isArray(withdrawalsRes.value)) {
-        setWithdrawals(withdrawalsRes.value);
-      }
-    } catch (e) {
-      console.error("Failed to load wallet dashboard data", e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
+    await Promise.allSettled([refetchWallet(), refetchBankAccount(), refetchWithdrawals()]);
+  }, [refetchWallet, refetchBankAccount, refetchWithdrawals]);
 
   const withdrawableBalance = useMemo(() => {
     return parseFloat(wallet?.withdrawable_balance || "0");

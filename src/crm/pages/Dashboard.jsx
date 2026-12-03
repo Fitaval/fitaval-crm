@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { client } from "@/api/client";
+import { useSessionQuery } from "../../shared/cache/useSessionQuery";
 import {
   Users,
   UserCheck,
@@ -31,42 +32,41 @@ import { format, subDays, isAfter, isBefore, addDays, differenceInDays } from "d
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [dashboardData, setDashboardData] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [plans, setPlans] = useState([]);
-  const [walletTransactions, setWalletTransactions] = useState([]);
   const [cashFlowRange, setCashFlowRange] = useState("week"); // 'week' | 'monthly' | 'yearly'
-  const [loading, setLoading] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
 
-  const loadData = async (refresh = false) => {
-    try {
-      setLoading(true);
-      const [dash, m, t, p, wt] = await Promise.all([
-        refresh ? client.entities.Dashboard.refresh() : client.entities.Dashboard.get().catch(() => null),
-        client.entities.Member.list("-created_date", 200).catch(() => []),
-        client.entities.Transaction.list("-date", 200).catch(() => []),
-        client.entities.MembershipPlan.list("-created_date", 50).catch(() => []),
-        client.entities.WalletTransaction.list("-date", 100).catch(() => []),
-      ]);
-      if (dash && typeof dash === "object" && !dash.error) {
-        setDashboardData(dash);
-      }
-      setMembers(m || []);
-      setTransactions(t || []);
-      setPlans(p || []);
-      setWalletTransactions(wt || []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: rawDashboard, isLoading: dashLoading } = useSessionQuery(
+    "crm:dashboard:",
+    () => client.entities.Dashboard.get().catch(() => null),
+    { initialData: null }
+  );
+  const { data: rawMembers, isLoading: membersLoading } = useSessionQuery(
+    "crm:entity:members:list:-created_date:200",
+    () => client.entities.Member.list("-created_date", 200).catch(() => []),
+    { initialData: [] }
+  );
+  const { data: rawTransactions, isLoading: txLoading } = useSessionQuery(
+    "crm:entity:transactions:list:-date:200",
+    () => client.entities.Transaction.list("-date", 200).catch(() => []),
+    { initialData: [] }
+  );
+  const { data: rawPlans } = useSessionQuery(
+    "crm:entity:plans:list:-created_date:50",
+    () => client.entities.MembershipPlan.list("-created_date", 50).catch(() => []),
+    { initialData: [] }
+  );
+  const { data: rawWalletTx } = useSessionQuery(
+    "crm:entity:wallet/transactions:list:-date:100",
+    () => client.entities.WalletTransaction.list("-date", 100).catch(() => []),
+    { initialData: [] }
+  );
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const dashboardData = rawDashboard && typeof rawDashboard === "object" && !rawDashboard.error ? rawDashboard : null;
+  const members = useMemo(() => (Array.isArray(rawMembers) ? rawMembers : []), [rawMembers]);
+  const transactions = useMemo(() => (Array.isArray(rawTransactions) ? rawTransactions : []), [rawTransactions]);
+  const plans = useMemo(() => (Array.isArray(rawPlans) ? rawPlans : []), [rawPlans]);
+  const walletTransactions = useMemo(() => (Array.isArray(rawWalletTx) ? rawWalletTx : []), [rawWalletTx]);
+  const loading = (dashLoading || membersLoading || txLoading) && !dashboardData && members.length === 0;
 
   const stats = useMemo(() => {
     const today = new Date();
