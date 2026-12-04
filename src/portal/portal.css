@@ -100,8 +100,10 @@ body { margin: 0; }
 .pt-main {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 16px;
   padding: 32px 20px;
 }
 
@@ -191,22 +193,64 @@ body { margin: 0; }
 .pt-ok { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--pt-ok-bg); color: var(--pt-ok-text); font-size: 13px; border: 1px solid var(--pt-ok-border); }
 .pt-card > .pt-foot:first-of-type { margin-top: 0; }
 
-/* Non-intrusive floating PWA install popup on login */
-.pt-install-banner {
+/* Non-overlapping PWA install trigger below login card + centered modal popup */
+.pt-install-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--pt-border);
+  background: var(--pt-card);
+  color: var(--pt-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--pt-shadow);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pt-install-trigger:hover {
+  border-color: #10b981;
+  background: var(--pt-pass-hover);
+}
+.pt-install-trigger:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+.pt-install-trigger svg {
+  color: #10b981;
+  flex: none;
+}
+
+.pt-install-backdrop {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  inset: 0;
   z-index: 60;
-  width: min(360px, calc(100vw - 24px));
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: pt-fade-in 0.18s ease-out;
+}
+@keyframes pt-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.pt-install-modal {
+  width: min(380px, 100%);
   background: var(--pt-card);
   border: 1px solid var(--pt-border);
-  border-radius: 16px;
-  padding: 14px 16px;
+  border-radius: 18px;
+  padding: 18px;
   box-shadow: var(--pt-shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  animation: pt-slide-up 0.25s ease-out;
+  gap: 12px;
+  animation: pt-slide-up 0.2s ease-out;
 }
 @keyframes pt-slide-up {
   from { opacity: 0; transform: translateY(12px); }
@@ -307,12 +351,4 @@ body { margin: 0; }
   border: 1px solid var(--pt-ok-border);
   font-size: 12px;
   line-height: 1.4;
-}
-@media (max-width: 640px) {
-  .pt-install-banner {
-    right: 12px;
-    left: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom, 12px));
-    width: auto;
-  }
 }

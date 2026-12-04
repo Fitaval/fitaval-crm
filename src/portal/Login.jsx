@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Download } from 'lucide-react';
 import AuthShell, { PasswordField } from './AuthShell';
 import { login, homePath } from './session';
 import {
   usePwaInstall,
-  isLoginInstallDismissed,
-  dismissLoginInstallPrompt,
   getManualInstallHint,
 } from '../shared/pwa/usePwaInstall';
 
@@ -24,18 +23,27 @@ export default function Login() {
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const { isInstalled, isIOS, promptInstall } = usePwaInstall();
-  const [installDismissed, setInstallDismissed] = useState(isLoginInstallDismissed);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
   const [manualHint, setManualHint] = useState('');
 
-  const handleDismissInstall = () => {
-    dismissLoginInstallPrompt();
-    setInstallDismissed(true);
+  const handleCloseInstallModal = () => {
+    setInstallModalOpen(false);
+    setManualHint('');
   };
+
+  useEffect(() => {
+    if (!installModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') handleCloseInstallModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [installModalOpen]);
 
   const handleInstallClick = async () => {
     const res = await promptInstall();
     if (res.outcome === 'accepted') {
-      setInstallDismissed(true);
+      handleCloseInstallModal();
     } else if (res.outcome === 'manual') {
       setManualHint(getManualInstallHint(isIOS));
     }
@@ -70,6 +78,18 @@ export default function Login() {
       title="Welcome back"
       sub="Sign in to continue. We'll take you to the right place."
       footer={<>New gym owner? <a href="/register">Create an account</a> · <a href="/forgot-password">Forgot password?</a></>}
+      afterCard={
+        !isInstalled && (
+          <button
+            type="button"
+            className="pt-install-trigger"
+            onClick={() => setInstallModalOpen(true)}
+          >
+            <Download size={15} aria-hidden="true" />
+            <span>Download Fitaval Web App</span>
+          </button>
+        )
+      }
     >
       <form onSubmit={submit} noValidate>
         <label htmlFor="pt-email">Email</label>
@@ -116,33 +136,45 @@ export default function Login() {
           {loading ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-      {!isInstalled && !installDismissed && (
-        <div className="pt-install-banner" role="dialog" aria-label="Install Fitaval Web App">
-          <div className="pt-install-row">
-            <img src="/fitaval-logo-light.png" alt="Fitaval" className="pt-install-icon pt-install-icon-light" />
-            <img src="/fitaval-logo-dark.png" alt="Fitaval" className="pt-install-icon pt-install-icon-dark" />
-            <div className="pt-install-copy">
-              <p className="pt-install-title">Install Fitaval Web App</p>
-              <p className="pt-install-desc">Get faster access directly from your home screen or desktop.</p>
+      {!isInstalled && installModalOpen && (
+        <div
+          className="pt-install-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleCloseInstallModal();
+          }}
+        >
+          <div
+            className="pt-install-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install Fitaval Web App"
+          >
+            <div className="pt-install-row">
+              <img src="/fitaval-logo-light.png" alt="Fitaval" className="pt-install-icon pt-install-icon-light" />
+              <img src="/fitaval-logo-dark.png" alt="Fitaval" className="pt-install-icon pt-install-icon-dark" />
+              <div className="pt-install-copy">
+                <p className="pt-install-title">Install Fitaval Web App</p>
+                <p className="pt-install-desc">Get faster access directly from your home screen or desktop.</p>
+              </div>
+              <button
+                type="button"
+                className="pt-install-close"
+                onClick={handleCloseInstallModal}
+                aria-label="Close install popup"
+                title="Close"
+              >
+                &times;
+              </button>
             </div>
-            <button
-              type="button"
-              className="pt-install-close"
-              onClick={handleDismissInstall}
-              aria-label="Dismiss install prompt"
-              title="Dismiss"
-            >
-              &times;
-            </button>
-          </div>
-          {manualHint && <p className="pt-install-hint">{manualHint}</p>}
-          <div className="pt-install-actions">
-            <button type="button" className="pt-install-later" onClick={handleDismissInstall}>
-              Not now
-            </button>
-            <button type="button" className="pt-install-btn" onClick={handleInstallClick}>
-              Download App
-            </button>
+            {manualHint && <p className="pt-install-hint">{manualHint}</p>}
+            <div className="pt-install-actions">
+              <button type="button" className="pt-install-later" onClick={handleCloseInstallModal}>
+                Not now
+              </button>
+              <button type="button" className="pt-install-btn" onClick={handleInstallClick}>
+                Download App
+              </button>
+            </div>
           </div>
         </div>
       )}

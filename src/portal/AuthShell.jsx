@@ -44,7 +44,7 @@ function handleEnterNav(e) {
 }
 
 // Shared look for every sign-in page (login, create account, forgot / reset password).
-export default function AuthShell({ title, sub, children, footer }) {
+export default function AuthShell({ title, sub, children, footer, afterCard }) {
   const [isDark, setIsDark] = useState(resolveInitialDark);
 
   useEffect(() => {
@@ -103,6 +103,7 @@ export default function AuthShell({ title, sub, children, footer }) {
           {children}
           {footer && <p className="pt-foot">{footer}</p>}
         </div>
+        {afterCard}
       </main>
     </div>
   );
