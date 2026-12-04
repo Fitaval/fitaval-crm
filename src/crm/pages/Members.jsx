@@ -393,6 +393,14 @@ export default function Members() {
   };
 
   const promptDeleteMember = (member) => {
+    if (!isManualMember(member)) {
+      toast({
+        title: "Cannot delete app member",
+        description: "Members who joined via the mobile app cannot be deleted from the CRM.",
+        variant: "destructive",
+      });
+      return;
+    }
     setMemberToDelete(member);
     setActionSheetMember(null);
     setDeleteConfirmOpen(true);
@@ -591,7 +599,9 @@ export default function Members() {
                     >
                       {m.status || "active"}
                     </Badge>
-                    <RecordMoreButton onClick={() => setActionSheetMember(m)} />
+                    {isManualMember(m) && (
+                      <RecordMoreButton onClick={() => setActionSheetMember(m)} />
+                    )}
                   </div>
                 </div>
 
@@ -637,16 +647,16 @@ export default function Members() {
                 hint="Extends expiry by the plan duration"
                 onClick={() => actionSheetMember && handleRenewMembership(actionSheetMember)}
               />
+              <div className="pt-2 mt-1 border-t border-border">
+                <ActionSheetItem
+                  icon={Trash2}
+                  tone="danger"
+                  label="Delete Member"
+                  onClick={() => actionSheetMember && promptDeleteMember(actionSheetMember)}
+                />
+              </div>
             </>
           )}
-          <div className={isManualMember(actionSheetMember) ? "pt-2 mt-1 border-t border-border" : ""}>
-            <ActionSheetItem
-              icon={Trash2}
-              tone="danger"
-              label="Delete Member"
-              onClick={() => actionSheetMember && promptDeleteMember(actionSheetMember)}
-            />
-          </div>
         </div>
       </MobileBottomSheet>
 
@@ -944,8 +954,8 @@ export default function Members() {
             eyebrow="Member"
             title={m.name}
             onEdit={isManualMember(m) ? () => openEditForm(m) : undefined}
-            onDelete={() => promptDeleteMember(m)}
-            onMore={() => setActionSheetMember(m)}
+            onDelete={isManualMember(m) ? () => promptDeleteMember(m) : undefined}
+            onMore={isManualMember(m) ? () => setActionSheetMember(m) : undefined}
             footer={
               isManualMember(m) ? (
                 <>
