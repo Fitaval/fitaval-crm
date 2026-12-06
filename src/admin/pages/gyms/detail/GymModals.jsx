@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GymScene } from '../../../components/GymVisuals';
 import { Icon } from '../../../components/Icon';
 import { ChipToggle } from '../../../components/Section';
@@ -8,19 +8,47 @@ import { Modal } from '../../../components/ui/Modal';
 import { Switch } from '../../../components/ui/Switch';
 import { inputCls } from '../../../components/ui/styles';
 import { useApp } from '../../../context/AppContext';
-import { FACILITIES, SERVICE_LIST, SCENES } from '../../../data/gyms';
+import { adminClient } from '../../../api/client';
+import { FACILITIES, SERVICE_LIST, THINGS_TO_BRING_LIST, SCENES } from '../../../data/gyms';
 import { cx, toMin, DAYS_FULL, uid } from '../../../lib/utils';
 
 export function ServicesModal({ g, onClose }) {
   const { updateGym, toast, addAudit } = useApp();
   const [fac, setFac] = useState(Array.isArray(g.facilities) ? g.facilities : []);
   const [svc, setSvc] = useState(Array.isArray(g.services) ? g.services : []);
+  const [bring, setBring] = useState(Array.isArray(g.things_to_bring) ? g.things_to_bring : []);
+  const [catalog, setCatalog] = useState({
+    facility: FACILITIES,
+    service: SERVICE_LIST,
+    things_to_bring: THINGS_TO_BRING_LIST,
+  });
+
+  useEffect(() => {
+    adminClient
+      .get('/amenities/')
+      .then((res) => {
+        const items = (res?.data || res)?.items;
+        if (Array.isArray(items) && items.length > 0) {
+          const active = items.filter((i) => i.is_active !== false);
+          const f = active.filter((i) => i.category === 'facility').map((i) => i.name);
+          const s = active.filter((i) => i.category === 'service').map((i) => i.name);
+          const b = active.filter((i) => i.category === 'things_to_bring').map((i) => i.name);
+          setCatalog({
+            facility: f.length > 0 ? f : FACILITIES,
+            service: s.length > 0 ? s : SERVICE_LIST,
+            things_to_bring: b.length > 0 ? b : THINGS_TO_BRING_LIST,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const tog = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   return (
     <Modal
       open={true}
       onClose={onClose}
-      title="Edit services and amenities"
+      title="Edit facilities, services & things to bring"
       sub={g.name}
       footer={
         <>
@@ -28,15 +56,15 @@ export function ServicesModal({ g, onClose }) {
           <Btn
             v="primary"
             onClick={() => {
-              updateGym(g.id, { facilities: fac, services: svc });
+              updateGym(g.id, { facilities: fac, services: svc, things_to_bring: bring });
               addAudit(
                 'UPDATE',
                 'gyms.Gym',
                 g.id,
-                { amenities: (g.facilities || []).length + (g.services || []).length },
-                { amenities: fac.length + svc.length }
+                { amenities: (g.facilities || []).length + (g.services || []).length + (g.things_to_bring || []).length },
+                { amenities: fac.length + svc.length + bring.length }
               );
-              toast({ title: 'Amenities saved', desc: fac.length + svc.length + ' services and facilities listed.' });
+              toast({ title: 'Amenities saved', desc: fac.length + svc.length + bring.length + ' items listed.' });
               onClose();
             }}
           >
@@ -47,14 +75,20 @@ export function ServicesModal({ g, onClose }) {
     >
       <p className="mb-2 text-sm font-semibold">Facilities</p>
       <div className="mb-5 flex flex-wrap gap-2">
-        {FACILITIES.map((f) => (
+        {catalog.facility.map((f) => (
           <ChipToggle key={f} on={fac.includes(f)} label={f} onClick={() => tog(fac, setFac, f)} />
         ))}
       </div>
       <p className="mb-2 text-sm font-semibold">Services</p>
-      <div className="flex flex-wrap gap-2">
-        {SERVICE_LIST.map((f) => (
+      <div className="mb-5 flex flex-wrap gap-2">
+        {catalog.service.map((f) => (
           <ChipToggle key={f} on={svc.includes(f)} label={f} onClick={() => tog(svc, setSvc, f)} />
+        ))}
+      </div>
+      <p className="mb-2 text-sm font-semibold">Things to Bring</p>
+      <div className="flex flex-wrap gap-2">
+        {catalog.things_to_bring.map((f) => (
+          <ChipToggle key={f} on={bring.includes(f)} label={f} onClick={() => tog(bring, setBring, f)} />
         ))}
       </div>
     </Modal>

@@ -53,6 +53,7 @@ export function Sidebar({ section, setSection, open, onClose, collapsed, onColla
   const inGym =
     section === 'gym' ||
     section === 'plans' ||
+    section === 'amenities' ||
     section === 'gymDetail' ||
     section === 'commissions' ||
     section === 'withdrawals';

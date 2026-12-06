@@ -17,6 +17,7 @@ import { Accounts } from './pages/account/Accounts';
 import { Dashboard } from './pages/dashboard/Dashboard';
 import { GymManagement } from './pages/gyms/GymManagement';
 import { SubscriptionPlans } from './pages/gyms/SubscriptionPlans';
+import { AmenitiesCatalog } from './pages/gyms/AmenitiesCatalog';
 import { CommissionManagement } from './pages/commissions/CommissionManagement';
 import { WithdrawalManagement } from './pages/withdrawals/WithdrawalManagement';
 import { GymDetail } from './pages/gyms/detail/GymDetail';
@@ -72,6 +73,7 @@ function AdminAppContent() {
     if (p === '/admin/commissions' || p === '/admin/commission') return 'commissions';
     if (p === '/admin/withdrawals' || p === '/admin/withdrawal') return 'withdrawals';
     if (p === '/admin/plans' || p === '/admin/subscriptions' || p === '/admin/subscription-plans') return 'plans';
+    if (p === '/admin/amenities') return 'amenities';
     if (p === '/admin/users' || p === '/admin/members') return 'users';
     if (p === '/admin/feedback') return 'feedback';
     if (p === '/admin/account' || p === '/admin/accounts' || p === '/admin/profile') return 'account';
@@ -617,6 +619,7 @@ function AdminAppContent() {
               <Route path="/admin/withdrawal" element={<Navigate to="/admin/withdrawals" replace />} />
               <Route path="/admin/feedback" element={<FeedbackManagement />} />
               <Route path="/admin/plans" element={<SubscriptionPlans />} />
+          <Route path="/admin/amenities" element={<AmenitiesCatalog />} />
               <Route path="/admin/subscriptions" element={<Navigate to="/admin/plans" replace />} />
               <Route path="/admin/subscription-plans" element={<Navigate to="/admin/plans" replace />} />
               <Route path="/admin/users" element={<UserManagement />} />

@@ -4,37 +4,51 @@
  * ==============================================================================
  */
 
+export const AMENITY_MAX_LENGTH = 22;
+
 export const SERVICE_AMENITIES = [
   "Personal Training",
-  "Nutrition & Diet Consultation",
-  "Group Fitness Classes",
-  "Body Composition / InBody Analysis",
-  "Physiotherapy & Sports Rehab",
-  "Steam & Sauna Recovery",
-  "Yoga & Meditation Sessions",
-  "Zumba & Dance Fitness",
-  "HIIT & Cross-Training",
-  "Boxing & Martial Arts",
-  "Swimming Coaching",
-  "Spa & Sports Massage",
+  "Group Classes",
+  "Diet & Nutrition",
+  "Body Analysis",
+  "Physio & Rehab",
+  "Steam & Sauna",
+  "Yoga & Meditation",
+  "Zumba & Dance",
+  "HIIT & CrossFit",
+  "Boxing & MMA",
+  "Swim Coaching",
+  "Massage & Spa",
   "Towel Service",
-  "Locker Rental Service",
-  "Guest & Buddy Passes",
+  "Locker Rental",
+  "Guest Passes",
 ];
 
 export const FACILITY_AMENITIES = [
-  "Air Conditioning",
-  "Free High-Speed WiFi",
-  "Free Parking & Valet",
-  "Showers & Changing Rooms",
-  "Secure Digital Lockers",
-  "24/7 Biometric Access",
-  "Cafeteria & Juice Bar",
-  "RO Purified Drinking Water",
-  "Cardio Cinema Zone",
-  "CCTV Surveillance",
-  "Supplement Store / Pro Shop",
-  "Clean Restrooms & Vanity",
+  "WiFi",
+  "AC",
+  "Parking",
+  "Showers",
+  "Lockers",
+  "24/7 Access",
+  "Drinking Water",
+  "Juice Bar",
+  "CCTV",
+  "Pro Shop",
+  "Cardio Zone",
+];
+
+export const THINGS_TO_BRING_AMENITIES = [
+  "Water Bottle",
+  "Workout Towel",
+  "Gym Shoes",
+  "Gym Gloves",
+  "Padlock",
+  "Workout Wear",
+  "ID Card",
+  "Earphones",
+  "Mat",
+  "Shaker Bottle",
 ];
 
 export const COMMON_AMENITIES = [

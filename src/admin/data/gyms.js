@@ -1,23 +1,48 @@
+export const AMENITY_MAX_LENGTH = 22;
+
 export const FACILITIES = [
+  'WiFi',
+  'AC',
   'Parking',
   'Showers',
   'Lockers',
-  'AC',
-  'WiFi',
-  'Steam Room',
-  'Cafe',
-  'Physio Corner',
+  '24/7 Access',
+  'Drinking Water',
+  'Juice Bar',
   'CCTV',
-  'Towel Service',
+  'Pro Shop',
+  'Cardio Zone',
 ];
 
 export const SERVICE_LIST = [
   'Personal Training',
   'Group Classes',
-  'Sauna',
-  'Nutrition Coaching',
-  'Yoga Studio',
-  'Massage Therapy',
+  'Diet & Nutrition',
+  'Body Analysis',
+  'Physio & Rehab',
+  'Steam & Sauna',
+  'Yoga & Meditation',
+  'Zumba & Dance',
+  'HIIT & CrossFit',
+  'Boxing & MMA',
+  'Swim Coaching',
+  'Massage & Spa',
+  'Towel Service',
+  'Locker Rental',
+  'Guest Passes',
+];
+
+export const THINGS_TO_BRING_LIST = [
+  'Water Bottle',
+  'Workout Towel',
+  'Gym Shoes',
+  'Gym Gloves',
+  'Padlock',
+  'Workout Wear',
+  'ID Card',
+  'Earphones',
+  'Mat',
+  'Shaker Bottle',
 ];
 
 export function isServiceAmenity(name) {

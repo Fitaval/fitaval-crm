@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Edit2,
   Sparkles,
+  Backpack,
 } from "lucide-react";
 import {
   PageHeader,
@@ -32,8 +33,10 @@ import { useToast } from "@/components/ui/use-toast";
 import OperatingHoursManager from "@/components/OperatingHoursManager";
 import GymLocationPicker from "@/components/GymLocationPicker";
 import {
+  AMENITY_MAX_LENGTH,
   SERVICE_AMENITIES,
   FACILITY_AMENITIES,
+  THINGS_TO_BRING_AMENITIES,
   COMMON_AMENITIES,
   isServiceAmenity,
   DEFAULT_WEEK_SCHEDULE,
@@ -56,8 +59,14 @@ export default function GymProfilePage() {
   // Tab inside mobile edit panel
   const [activeTab, setActiveTab] = useState("basic");
   const [amenityInput, setAmenityInput] = useState("");
-  const [amenityEditCategory, setAmenityEditCategory] = useState("services"); // 'services' | 'facilities'
-  const [amenityViewFilter, setAmenityViewFilter] = useState("all"); // 'all' | 'services' | 'facilities'
+  const [amenityEditCategory, setAmenityEditCategory] = useState("services"); // 'services' | 'facilities' | 'things_to_bring'
+  const [amenityViewFilter, setAmenityViewFilter] = useState("all"); // 'all' | 'services' | 'facilities' | 'things_to_bring'
+  const [catalogOptions, setCatalogOptions] = useState({
+    facilities: FACILITY_AMENITIES,
+    services: SERVICE_AMENITIES,
+    things_to_bring: THINGS_TO_BRING_AMENITIES,
+    max_length: AMENITY_MAX_LENGTH,
+  });
 
   // Mobile image lightbox viewer
   const [activeGalleryImage, setActiveGalleryImage] = useState(null);
@@ -148,6 +157,7 @@ export default function GymProfilePage() {
     weekly_schedule: DEFAULT_WEEK_SCHEDULE,
     description: "",
     amenities: [],
+    things_to_bring: [],
     gallery: [],
   }));
 
@@ -190,6 +200,7 @@ export default function GymProfilePage() {
                   ...(Array.isArray(item.facilities) ? item.facilities : []),
                   ...(Array.isArray(item.services) ? item.services : []),
                 ],
+          things_to_bring: Array.isArray(item.things_to_bring) ? item.things_to_bring : [],
           gallery: galleryList,
         });
       }
@@ -207,6 +218,20 @@ export default function GymProfilePage() {
 
   useEffect(() => {
     loadProfile();
+    httpClient
+      .get("/crm/amenities/")
+      .then((res) => {
+        const d = res?.data || res;
+        if (d && (Array.isArray(d.facilities) || Array.isArray(d.services) || Array.isArray(d.things_to_bring))) {
+          setCatalogOptions({
+            facilities: Array.isArray(d.facilities) && d.facilities.length > 0 ? d.facilities : FACILITY_AMENITIES,
+            services: Array.isArray(d.services) && d.services.length > 0 ? d.services : SERVICE_AMENITIES,
+            things_to_bring: Array.isArray(d.things_to_bring) && d.things_to_bring.length > 0 ? d.things_to_bring : THINGS_TO_BRING_AMENITIES,
+            max_length: Number(d.max_length) > 0 ? Number(d.max_length) : AMENITY_MAX_LENGTH,
+          });
+        }
+      })
+      .catch(() => {});
 
     const handleVerifiedChange = (e) => {
       const flag = e?.detail?.verified;
@@ -241,6 +266,7 @@ export default function GymProfilePage() {
         ...form,
         facilities: facAmenities,
         services: svcAmenities,
+        things_to_bring: Array.isArray(form.things_to_bring) ? form.things_to_bring : [],
         operating_hours: formatWeeklyScheduleSummary(form.weekly_schedule),
       };
 
@@ -289,7 +315,17 @@ export default function GymProfilePage() {
     }
   };
 
-  const handleToggleAmenity = (item) => {
+  const handleToggleAmenity = (item, category = amenityEditCategory) => {
+    if (category === "things_to_bring") {
+      const current = Array.isArray(form.things_to_bring) ? form.things_to_bring : [];
+      setForm({
+        ...form,
+        things_to_bring: current.includes(item)
+          ? current.filter((a) => a !== item)
+          : [...current, item],
+      });
+      return;
+    }
     if (form.amenities.includes(item)) {
       setForm({ ...form, amenities: form.amenities.filter((a) => a !== item) });
     } else {
@@ -299,7 +335,25 @@ export default function GymProfilePage() {
 
   const handleAddCustomAmenity = () => {
     const trimmed = amenityInput.trim();
-    if (trimmed && !form.amenities.includes(trimmed)) {
+    const maxLen = catalogOptions.max_length || AMENITY_MAX_LENGTH;
+    if (!trimmed) return;
+    if (trimmed.length > maxLen) {
+      toast({
+        title: "Character limit exceeded",
+        description: `Please keep items within ${maxLen} characters.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (amenityEditCategory === "things_to_bring") {
+      const current = Array.isArray(form.things_to_bring) ? form.things_to_bring : [];
+      if (!current.some((x) => x.toLowerCase() === trimmed.toLowerCase())) {
+        setForm({ ...form, things_to_bring: [...current, trimmed] });
+        setAmenityInput("");
+      }
+      return;
+    }
+    if (!form.amenities.some((x) => x.toLowerCase() === trimmed.toLowerCase())) {
       setForm({ ...form, amenities: [...form.amenities, trimmed] });
       setAmenityInput("");
     }
@@ -508,25 +562,32 @@ export default function GymProfilePage() {
           </button>
         </div>
 
-        {/* Filter chips: All / Services / Facilities */}
-        {profile?.amenities?.length > 0 && (
+        {/* Filter chips: All / Services / Facilities / Things to Bring */}
+        {(profile?.amenities?.length > 0 || profile?.things_to_bring?.length > 0) && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
             {[
-              { id: "all", label: `All (${profile.amenities.length})` },
+              {
+                id: "all",
+                label: `All (${(profile?.amenities?.length || 0) + (profile?.things_to_bring?.length || 0)})`,
+              },
               {
                 id: "services",
-                label: `Services (${profile.amenities.filter(isServiceAmenity).length})`,
+                label: `Services (${(profile?.amenities || []).filter(isServiceAmenity).length})`,
               },
               {
                 id: "facilities",
-                label: `Facilities (${profile.amenities.filter((a) => !isServiceAmenity(a)).length})`,
+                label: `Facilities (${(profile?.amenities || []).filter((a) => !isServiceAmenity(a)).length})`,
+              },
+              {
+                id: "things_to_bring",
+                label: `Things to Bring (${profile?.things_to_bring?.length || 0})`,
               },
             ].map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setAmenityViewFilter(f.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
                   amenityViewFilter === f.id
                     ? "bg-primary text-primary-foreground shadow-xs font-bold"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -538,9 +599,9 @@ export default function GymProfilePage() {
           </div>
         )}
 
-        {profile?.amenities?.length > 0 ? (
+        {(profile?.amenities?.length > 0 || profile?.things_to_bring?.length > 0) ? (
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {profile.amenities
+            {(amenityViewFilter === "things_to_bring" ? [] : (profile?.amenities || []))
               .filter((a) => {
                 if (amenityViewFilter === "services") return isServiceAmenity(a);
                 if (amenityViewFilter === "facilities") return !isServiceAmenity(a);
@@ -550,7 +611,7 @@ export default function GymProfilePage() {
                 const isService = isServiceAmenity(a);
                 return (
                   <span
-                    key={a}
+                    key={`am-${a}`}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       isService
                         ? "bg-primary/10 text-primary border-primary/30"
@@ -571,6 +632,19 @@ export default function GymProfilePage() {
                   </span>
                 );
               })}
+            {(amenityViewFilter === "all" || amenityViewFilter === "things_to_bring") &&
+              (profile?.things_to_bring || []).map((t) => (
+                <span
+                  key={`bring-${t}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 transition-all"
+                >
+                  <Backpack className="w-3 h-3 shrink-0" />
+                  <span>{t}</span>
+                  <span className="text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/15 ml-0.5">
+                    Bring
+                  </span>
+                </span>
+              ))}
           </div>
         ) : (
           <p className="text-xs text-muted-foreground italic">No amenities or services configured.</p>
@@ -1057,7 +1131,7 @@ export default function GymProfilePage() {
             </div>
           )}
 
-          {/* 4. Amenities & Services */}
+          {/* 4. Amenities, Services & Things to Bring */}
           {activeTab === "amenities" && (
             <div className="space-y-4">
               {/* Category selector */}
@@ -1065,7 +1139,7 @@ export default function GymProfilePage() {
                 <span className="text-xs font-semibold text-muted-foreground mb-1.5 block">
                   Select Category:
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setAmenityEditCategory("services")}
@@ -1076,11 +1150,11 @@ export default function GymProfilePage() {
                     }`}
                   >
                     <div className="flex items-center gap-1.5 text-xs">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Service Amenities</span>
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>Services</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground font-normal mt-0.5">
-                      Coaching, classes, diet & wellness
+                      Coaching & classes
                     </p>
                   </button>
 
@@ -1094,11 +1168,29 @@ export default function GymProfilePage() {
                     }`}
                   >
                     <div className="flex items-center gap-1.5 text-xs">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Facility Amenities</span>
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>Facilities</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground font-normal mt-0.5">
-                      Infrastructure, equipment & floor
+                      Floor & infra
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAmenityEditCategory("things_to_bring")}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      amenityEditCategory === "things_to_bring"
+                        ? "bg-primary/10 border-primary text-primary font-bold shadow-xs"
+                        : "bg-card border-border text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <Backpack className="w-3.5 h-3.5 shrink-0" />
+                      <span>To Bring</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground font-normal mt-0.5">
+                      Member essentials
                     </p>
                   </button>
                 </div>
@@ -1107,41 +1199,74 @@ export default function GymProfilePage() {
               {/* Quick toggle chips based on selected category */}
               <div>
                 <span className="text-xs font-semibold text-muted-foreground mb-1.5 block">
-                  Tap to toggle {amenityEditCategory === "services" ? "service" : "facility"} amenities:
+                  Tap to toggle{" "}
+                  {amenityEditCategory === "services"
+                    ? "service"
+                    : amenityEditCategory === "facilities"
+                      ? "facility"
+                      : "things to bring"}{" "}
+                  options:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {(amenityEditCategory === "services" ? SERVICE_AMENITIES : FACILITY_AMENITIES).map(
-                    (item) => {
-                      const isSelected = form.amenities.includes(item);
-                      return (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() => handleToggleAmenity(item)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                            isSelected
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                              : "bg-card text-muted-foreground border-border hover:bg-muted"
-                          }`}
-                        >
-                          {isSelected ? "✓ " : "+ "}
-                          {item}
-                        </button>
-                      );
-                    }
-                  )}
+                  {(amenityEditCategory === "services"
+                    ? catalogOptions.services
+                    : amenityEditCategory === "facilities"
+                      ? catalogOptions.facilities
+                      : catalogOptions.things_to_bring
+                  ).map((item) => {
+                    const isSelected =
+                      amenityEditCategory === "things_to_bring"
+                        ? (form.things_to_bring || []).includes(item)
+                        : form.amenities.includes(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => handleToggleAmenity(item, amenityEditCategory)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-card text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {isSelected ? "✓ " : "+ "}
+                        {item}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Add Custom Amenity or Service */}
+              {/* Add Custom Item with character limit */}
               <div className="pt-2 border-t border-border">
-                <Label htmlFor="gym-profile-add-custom-amenity-or-service" className="text-xs font-semibold">Add Custom Amenity or Service</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="gym-profile-add-custom-amenity-or-service" className="text-xs font-semibold">
+                    Add Custom{" "}
+                    {amenityEditCategory === "services"
+                      ? "Service"
+                      : amenityEditCategory === "facilities"
+                        ? "Facility"
+                        : "Item to Bring"}
+                  </Label>
+                  <span className="text-[11px] text-muted-foreground">
+                    {amenityInput.length}/{catalogOptions.max_length || AMENITY_MAX_LENGTH}
+                  </span>
+                </div>
                 <div className="flex gap-2 mt-1">
-                  <Input id="gym-profile-add-custom-amenity-or-service" name="amenityInput"
+                  <Input
+                    id="gym-profile-add-custom-amenity-or-service"
+                    name="amenityInput"
                     autoComplete="off"
+                    maxLength={catalogOptions.max_length || AMENITY_MAX_LENGTH}
                     value={amenityInput}
                     onChange={(e) => setAmenityInput(e.target.value)}
-                    placeholder="e.g. Olympic Lifting Zone or Cryotherapy"
+                    placeholder={
+                      amenityEditCategory === "things_to_bring"
+                        ? "e.g. Gym Gloves"
+                        : amenityEditCategory === "facilities"
+                          ? "e.g. Turf Zone"
+                          : "e.g. Cryotherapy"
+                    }
                     className="rounded-xl h-11 text-xs"
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
@@ -1160,16 +1285,17 @@ export default function GymProfilePage() {
                 </div>
               </div>
 
-              {/* Selected Amenities List */}
-              {form.amenities.length > 0 && (
+              {/* Selected Items List */}
+              {(form.amenities.length > 0 || (form.things_to_bring || []).length > 0) && (
                 <div className="pt-2 border-t border-border">
                   <div className="flex items-center justify-between mb-1.5">
                     <p className="text-xs font-bold text-foreground">
-                      Selected Amenities ({form.amenities.length}):
+                      Selected ({form.amenities.length + (form.things_to_bring || []).length}):
                     </p>
                     <span className="text-[11px] text-muted-foreground">
                       {form.amenities.filter(isServiceAmenity).length} Services ·{" "}
-                      {form.amenities.filter((a) => !isServiceAmenity(a)).length} Facilities
+                      {form.amenities.filter((a) => !isServiceAmenity(a)).length} Facilities ·{" "}
+                      {(form.things_to_bring || []).length} Bring
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1177,7 +1303,7 @@ export default function GymProfilePage() {
                       const isService = isServiceAmenity(a);
                       return (
                         <span
-                          key={a}
+                          key={`sel-am-${a}`}
                           className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${
                             isService
                               ? "bg-primary/10 text-primary border-primary/30"
@@ -1188,7 +1314,7 @@ export default function GymProfilePage() {
                           {a}
                           <button
                             type="button"
-                            onClick={() => handleToggleAmenity(a)}
+                            onClick={() => handleToggleAmenity(a, "services")}
                             className="text-muted-foreground hover:text-red-600 ml-1"
                           >
                             <X className="w-3 h-3" />
@@ -1196,6 +1322,22 @@ export default function GymProfilePage() {
                         </span>
                       );
                     })}
+                    {(form.things_to_bring || []).map((t) => (
+                      <span
+                        key={`sel-bring-${t}`}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      >
+                        <Backpack className="w-3 h-3 mr-0.5" />
+                        {t}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAmenity(t, "things_to_bring")}
+                          className="text-muted-foreground hover:text-red-600 ml-1"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
                   </div>
                 </div>
               )}

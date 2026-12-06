@@ -5,6 +5,7 @@ export const NAV_GYM = [
   { id: 'commissions', label: 'Commissions', icon: 'Percent', path: '/admin/commissions' },
   { id: 'withdrawals', label: 'Withdrawals', icon: 'ArrowDownToLine', path: '/admin/withdrawals' },
   { id: 'plans', label: 'Subscription Plan', icon: 'IndianRupee', path: '/admin/plans' },
+  { id: 'amenities', label: 'Facilities & Services', icon: 'Sparkles', path: '/admin/amenities' },
 ];
 
 export const NAV_REST = [
@@ -20,6 +21,7 @@ export const SEC_TITLE = {
   commissions: 'Commission Management',
   withdrawals: 'Withdrawals Monitoring',
   plans: 'Subscription Plans',
+  amenities: 'Facilities & Services',
   users: 'User Management',
   feedback: 'Feedback & Ratings',
   account: 'Profile & Accounts',
