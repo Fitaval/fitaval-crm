@@ -10,7 +10,7 @@
 
 import { clearSession, getSession, startSession } from '../../portal/session';
 import { API_BASE } from '../../config/env';
-import { httpClient } from '../../shared/api/httpClient';
+import { httpClient, ensureAccessToken } from '../../shared/api/httpClient';
 import { tokenManager } from '../../shared/auth/tokenManager';
 import { sessionCache } from '../../shared/cache/sessionCache';
 
@@ -205,6 +205,9 @@ export const client = {
       }
 
       try {
+        if (!tokenManager.getAccessToken()) {
+          await ensureAccessToken();
+        }
         const user = await apiRequest('/auth/me/');
         startSession({ ...session, token: tokenManager.getAccessToken(), user });
         return user;

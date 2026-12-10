@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { httpClient, ApiError, onApiError } from './httpClient';
+import { httpClient, ensureAccessToken, ApiError, onApiError } from './httpClient';
 import { tokenManager } from '../auth/tokenManager';
 
 describe('httpClient', () => {
@@ -126,6 +126,32 @@ describe('httpClient', () => {
     );
 
     unsubscribe();
+  });
+
+  it('ensureAccessToken returns existing in-memory token without refreshing', async () => {
+    tokenManager.setAccessToken('existing-token');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const token = await ensureAccessToken();
+    expect(token).toBe('existing-token');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('ensureAccessToken refreshes once when token is missing and deduplicates concurrent calls', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ access: 'refreshed-access-token' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const [t1, t2] = await Promise.all([ensureAccessToken(), ensureAccessToken()]);
+    expect(t1).toBe('refreshed-access-token');
+    expect(t2).toBe('refreshed-access-token');
+    expect(tokenManager.getAccessToken()).toBe('refreshed-access-token');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain('/auth/token/refresh/');
   });
 });
 

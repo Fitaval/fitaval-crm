@@ -58,6 +58,40 @@ function onRefreshFailed(error) {
   refreshSubscribers = [];
 }
 
+function performTokenRefresh() {
+  if (isRefreshing) {
+    return new Promise((resolve, reject) => {
+      subscribeTokenRefresh((newToken, err) => {
+        if (err) return reject(err);
+        resolve(newToken);
+      });
+    });
+  }
+
+  isRefreshing = true;
+  return refreshAccessToken()
+    .then((newToken) => {
+      isRefreshing = false;
+      onRefreshed(newToken);
+      return newToken;
+    })
+    .catch((refreshErr) => {
+      isRefreshing = false;
+      onRefreshFailed(refreshErr);
+      throw refreshErr;
+    });
+}
+
+/**
+ * Ensures an in-memory access token exists by refreshing from the HttpOnly
+ * refresh cookie when needed. Deduplicates concurrent refresh attempts.
+ */
+export async function ensureAccessToken() {
+  const existing = tokenManager.getAccessToken();
+  if (existing) return existing;
+  return performTokenRefresh();
+}
+
 /**
  * Attempts to refresh the JWT access token using the stored refresh token.
  */
@@ -161,44 +195,17 @@ export async function httpClient(endpoint, options = {}) {
 
     // Handle 401 Unauthorized with token refresh & retry
     if (response.status === 401 && retryOn401 && !skipAuth) {
-      if (isRefreshing) {
-        // Wait for active refresh to finish
-        return new Promise((resolve, reject) => {
-          subscribeTokenRefresh((newToken, err) => {
-            if (err) return reject(err);
-            // Retry request with new token
-            resolve(
-              httpClient(endpoint, {
-                ...options,
-                retryOn401: false, // Don't infinite loop
-                headers: {
-                  ...options.headers,
-                  Authorization: `Bearer ${newToken}`,
-                },
-              })
-            );
-          });
-        });
-      }
-
-      isRefreshing = true;
-
       try {
-        const newToken = await refreshAccessToken();
-        isRefreshing = false;
-        onRefreshed(newToken);
-
+        const newToken = await performTokenRefresh();
         return httpClient(endpoint, {
           ...options,
-          retryOn401: false,
+          retryOn401: false, // Don't infinite loop
           headers: {
             ...options.headers,
             Authorization: `Bearer ${newToken}`,
           },
         });
       } catch (refreshErr) {
-        isRefreshing = false;
-        onRefreshFailed(refreshErr);
         tokenManager.clearSession();
         broadcastApiError(refreshErr);
 

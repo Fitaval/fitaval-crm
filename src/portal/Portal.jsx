@@ -9,7 +9,7 @@ import { Suspense, lazy, useState, useEffect } from 'react';
 import { getSession, homePath } from './session';
 import { validateEnv, IS_PROD } from '../config/env';
 import { tokenManager } from '../shared/auth/tokenManager';
-import { httpClient } from '../shared/api/httpClient';
+import { httpClient, ensureAccessToken } from '../shared/api/httpClient';
 import Login from './Login';
 import Register from './Register';
 import ForgotPassword from './ForgotPassword';
@@ -169,33 +169,40 @@ export default function Portal() {
     search: window.location.search,
   }));
   const [session, setSession] = useState(() => getSession());
-  const [isValidating, setIsValidating] = useState(() => Boolean(session?.token));
+  const [isValidating, setIsValidating] = useState(() => Boolean(session));
 
   useEffect(() => {
     let isMounted = true;
     const current = getSession();
-    if (current?.token) {
-      httpClient
-        .get('/auth/me/')
-        .then((me) => {
+    if (current) {
+      const validateSession = async () => {
+        try {
+          if (!current.token) {
+            await ensureAccessToken();
+          }
+          const me = await httpClient.get('/auth/me/');
           if (!isMounted) return;
           const data = me?.data || me;
           const resolvedRole = (data?.is_super_admin || data?.role === 'admin' || data?.role?.includes('admin')) ? 'admin' : 'crm';
-          if (current.role !== resolvedRole) {
-            tokenManager.setSession({ ...current, role: resolvedRole });
-            setSession(getSession());
-          }
-        })
-        .catch((err) => {
+          const latestSession = getSession() || current;
+          tokenManager.setSession({
+            ...latestSession,
+            token: tokenManager.getAccessToken(),
+            role: resolvedRole,
+            user: data,
+          });
+          setSession(getSession());
+        } catch (err) {
           if (!isMounted) return;
           if (err.status === 401 || err.status === 403) {
             tokenManager.clearSession();
             setSession(null);
           }
-        })
-        .finally(() => {
+        } finally {
           if (isMounted) setIsValidating(false);
-        });
+        }
+      };
+      validateSession();
     } else {
       setIsValidating(false);
     }
@@ -225,7 +232,7 @@ export default function Portal() {
   const { pathname, search } = loc;
   const AuthPage = AUTH_PAGES[pathname];
 
-  if (isValidating && session && !AuthPage) {
+  if (isValidating && session) {
     return <BrandedLoader text="Verifying session..." />;
   }
 

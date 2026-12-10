@@ -25,7 +25,7 @@ import { UserManagement } from './pages/users/UserManagement';
 import { FeedbackManagement } from './pages/feedback/FeedbackManagement';
 import { logout, getSession, startSession } from '../portal/session';
 import { adminClient } from './api/client';
-import { httpClient } from '../shared/api/httpClient';
+import { httpClient, ensureAccessToken } from '../shared/api/httpClient';
 import { setVerified } from '../shared/verified';
 
 function AdminAppContent() {
@@ -52,7 +52,9 @@ function AdminAppContent() {
       reject();
       return () => { active = false; };
     }
-    httpClient.get('/auth/me/').then((response) => {
+    (session.token ? Promise.resolve(session.token) : ensureAccessToken())
+      .then(() => httpClient.get('/auth/me/'))
+      .then((response) => {
       const currentUser = response?.data && typeof response.data === 'object' ? response.data : response;
       if (currentUser?.role !== 'admin' && currentUser?.is_super_admin !== true) {
         reject();
