@@ -21,6 +21,8 @@ export function useSessionQuery(
     const cached = sessionCache.get(cacheKey);
     return cached !== undefined ? cached : initialData;
   });
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [isLoading, setIsLoading] = useState(() => sessionCache.get(cacheKey) === undefined);
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState(null);
@@ -91,7 +93,11 @@ export function useSessionQuery(
 
   return {
     data,
-    setData: (updater) => sessionCache.update(cacheKey, updater),
+    setData: (updater) =>
+      sessionCache.update(cacheKey, (cached) => {
+        const base = cached !== undefined ? cached : (dataRef.current !== undefined ? dataRef.current : initialData);
+        return typeof updater === 'function' ? updater(base) : updater;
+      }),
     isLoading,
     isFetching,
     error,
