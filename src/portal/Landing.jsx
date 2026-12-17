@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import './landing.css';
 
-const SUPPORT_EMAIL = 'support@fitaval.com';
+const SUPPORT_EMAIL = 'contact@fitaval.com';
 const SUPPORT_PHONE = '+91 98765 43210'; // TODO: replace with the real support number
 
 const CAPABILITIES = [
