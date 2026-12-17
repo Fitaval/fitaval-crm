@@ -36,5 +36,14 @@ export function StatusBadge({ s }) {
         Frozen
       </Badge>
     );
+  if (s === 'Deactivated')
+    return (
+      <Badge tone="outline">
+        <Icon n="UserX" size={11} />
+        Deactivated
+      </Badge>
+    );
+  if (s === 'Suspended')
+    return <Badge tone="black">Suspended</Badge>;
   return <Badge tone="muted">Expired</Badge>;
 }

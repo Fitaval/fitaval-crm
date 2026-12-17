@@ -1,365 +1,161 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import {
-  Users, QrCode, CalendarClock, Wallet, IndianRupee, UserCog, BadgeCheck, BarChart3,
-  Check, ArrowRight, Smartphone, FileSpreadsheet, ShieldCheck, Menu, X, Plus,
+  ArrowRight, LogIn, Dumbbell, Laptop, Smartphone, Users, CalendarCheck, Layers, Wallet,
+  Mail, Phone, Bell, Menu, LayoutDashboard, IdCard, UserCog, BarChart3,
 } from 'lucide-react';
-import { CRM_PLANS, BILLING_CYCLES, YEARLY_MULTIPLIER } from '../crm/data/subscription';
 import './landing.css';
 
-// Scroll-reveal helper: spread onto any element, optional stagger index.
-const rv = (i = 0) => ({ 'data-reveal': '', style: { '--d': `${i * 80}ms` } });
+const SUPPORT_EMAIL = 'support@fitaval.com';
+const SUPPORT_PHONE = '+91 98765 43210'; // TODO: replace with the real support number
 
-// Number that counts up once on mount (respects reduced motion).
-function CountUp({ to, prefix = '', suffix = '', decimals = 0, duration = 1500, delay = 350 }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(to); return; }
-    let raf; let t0;
-    const tick = (t) => {
-      if (!t0) t0 = t;
-      const p = Math.min(1, (t - t0) / duration);
-      setV(to * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    const id = setTimeout(() => { raf = requestAnimationFrame(tick); }, delay);
-    return () => { clearTimeout(id); cancelAnimationFrame(raf); };
-  }, [to, duration, delay]);
-  return <>{prefix}{v.toFixed(decimals)}{suffix}</>;
-}
-
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
-
-const NAV = [
-  ['Features', '#features'],
-  ['How it works', '#how'],
-  ['Pricing', '#pricing'],
-  ['FAQ', '#faq'],
+const CAPABILITIES = [
+  [Users, 'Member Management', 'Manage gym members and their membership information.'],
+  [CalendarCheck, 'Attendance Tracking', 'Monitor daily gym attendance and check-ins.'],
+  [Layers, 'Membership Management', 'Manage membership plans, renewals, and subscriptions.'],
+  [Wallet, 'Financial Management', 'Track payments, transactions, and gym revenue.'],
 ];
-
-const FEATURES = [
-  { icon: Users, title: 'Member management', text: 'One searchable registry with Active, Expired and Frozen status, membership assignment, renewals and one-click Excel export.' },
-  { icon: QrCode, title: 'QR check-in', text: 'Every member gets a digital QR pass. Scan it at the front desk or turnstile and attendance is logged instantly.' },
-  { icon: CalendarClock, title: 'Membership plans', text: 'Build Monthly, Quarterly, Annual or VIP plans with your own pricing, duration and facility access. Toggle them on or off anytime.' },
-  { icon: IndianRupee, title: 'Finance ledger', text: 'Track income and expenses by category (memberships, personal training, rent, utilities) with monthly charts and Excel reports.' },
-  { icon: UserCog, title: 'Trainers & staff', text: 'Trainer profiles, specialties, weekly schedules and daily staff attendance, all in one place.' },
-  { icon: Wallet, title: 'Wallet & settlements', text: 'Online payments from members land in your Fitaval Wallet and settle to your bank account.' },
-  { icon: BadgeCheck, title: 'Verified gym profile', text: 'Publish your gym profile, location and operating hours, and earn the Verified tick that builds member trust.' },
-  { icon: BarChart3, title: 'Live dashboard', text: 'Active members, expiring memberships, today\'s footfall and revenue trend, visible the moment you sign in.' },
+const SIDE = [
+  [LayoutDashboard, 'Dashboard'], [Users, 'Members'], [IdCard, 'Memberships'], [CalendarCheck, 'Attendance'],
+  [UserCog, 'Staff'], [Wallet, 'Finance'], [BarChart3, 'Reports'],
 ];
-
-const STEPS = [
-  { n: '01', title: 'Create your account', text: 'Register your gym and verify your email with a 6-digit code. It takes a couple of minutes.' },
-  { n: '02', title: 'Set up your gym', text: 'Add membership plans, trainers, operating hours and your gym profile.' },
-  { n: '03', title: 'Run it every day', text: 'Add members, scan check-ins, track the money and keep renewals on schedule.' },
+const KPIS = [
+  ['Total Members', '482', '+12% this month'], ['Active Plans', '37', '+8% this month'],
+  ["Today's Check-ins", '158', '+5% today'], ['Revenue', '₹74,800', '+10% this month'],
 ];
+const BARS = [['Jan', 30], ['Feb', 40], ['Mar', 62], ['Apr', 52], ['May', 74], ['Jun', 92]];
 
-const HIGHLIGHTS = [
-  [Smartphone, 'Installable on your phone'],
-  [QrCode, 'QR check-in built in'],
-  [FileSpreadsheet, 'Excel export'],
-  [ShieldCheck, 'Secure token-based sign-in'],
-];
+const Logo = () => (
+  <a className="lp-logo" href="/" aria-label="Fitaval home">
+    <img src="/fitaval-full-logo.png" alt="Fitaval" />
+  </a>
+);
 
-const FAQ = [
-  ['Who is Fitaval for?', 'Gym owners, club managers and front-desk teams who want members, plans, staff and money in one place, instead of notebooks and spreadsheets.'],
-  ['Do I need to install anything?', 'No. Fitaval runs in the browser, and you can add it to your phone or desktop home screen as a web app with the "Download Fitaval Web App" button on the sign-in page.'],
-  ['How do members check in?', 'Each member has a digital QR card. Scan it with the camera scanner in the CRM and the check-in is validated and recorded.'],
-  ['Can I export my data?', 'Yes. Member lists and finance records export to Excel, so your accountant always has what they need.'],
-  ['How does online payment settlement work?', 'Payments collected through Fitaval are credited to your Fitaval Wallet. From there you can request settlement to your bank account.'],
-  ['What happens if I outgrow my plan?', 'Each plan shows its member and staff limits, and you can upgrade to a bigger plan as your gym grows.'],
-];
+const Actions = () => (
+  <div className="lp-cta">
+    <a className="lp-btn lp-outline" href="/login"><LogIn size={17} /> Sign In</a>
+    <a className="lp-btn lp-solid" href="/register">Get Started <ArrowRight size={17} /></a>
+  </div>
+);
 
-function Logo() {
+function Devices() {
   return (
-    <a className="lp-logo" href="/" aria-label="Fitaval home">
-      <img src="/fitaval-full-logo.png" alt="Fitaval" width="140" height="48" />
-    </a>
-  );
-}
-
-function DashboardMock() {
-  let FEED_I = 0;
-  const bars = [38, 52, 44, 68, 58, 82, 74];
-  return (
-    <div className="lp-mock" aria-hidden="true">
-      <div className="lp-mock-bar">
-        <i /><i /><i />
-        <span>fitaval · Dashboard</span>
-      </div>
-      <div className="lp-mock-body">
-        <div className="lp-kpis">
-          {[['Active members', 482, '', '', 0], ['Expiring soon', 37, '', '', 0], ['Today\'s footfall', 156, '', '', 0], ['Monthly revenue', 4.8, '₹', 'L', 1]].map(([k, v, pre, suf, d], i) => (
-            <div className="lp-kpi" style={{ '--i': i }} key={k}><small>{k}</small><b><CountUp to={v} prefix={pre} suffix={suf} decimals={d} /></b></div>
-          ))}
-        </div>
-        <div className="lp-mock-grid">
-          <div className="lp-chart">
-            <small>Revenue · last 7 days</small>
-            <div className="lp-bars">
-              {bars.map((h, i) => <span key={i} style={{ height: `${h}%`, '--i': i }} />)}
+    <div className="lp-devices">
+      <figure>
+        <div className="lp-laptop" aria-hidden="true">
+          <div className="lp-screen">
+            <aside>
+              <img src="/fitaval-full-logo.png" alt="" />
+              {SIDE.map(([Icon, label], i) => (
+                <span key={label} className={i ? '' : 'on'}><Icon size={11} />{label}</span>
+              ))}
+            </aside>
+            <div className="lp-main">
+              <div className="lp-top">
+                <div><b>Dashboard</b><small>Welcome back, Core Fitness</small></div>
+                <Bell size={13} />
+              </div>
+              <div className="lp-kpis">
+                {KPIS.map(([k, v, d]) => <div className="lp-box" key={k}><small>{k}</small><b>{v}</b><em>{d}</em></div>)}
+              </div>
+              <div className="lp-row">
+                <div className="lp-box">
+                  <small>Member Growth</small>
+                  <div className="lp-bars">{BARS.map(([m, h]) => <span key={m}><i style={{ height: `${h}%` }} />{m}</span>)}</div>
+                </div>
+                <div className="lp-box lp-quick">
+                  <small>Quick Actions</small>
+                  {['Add Member', 'Record Check-in', 'Create Plan', 'View Reports'].map((a) => <span key={a}>{a}</span>)}
+                </div>
+              </div>
             </div>
           </div>
-          <div className="lp-feed">
-            <small>Today</small>
-            {[['Rahul S.', 'Check-in'], ['Priya M.', 'Renewed · Quarterly'], ['Arjun K.', 'Check-in']].map(([a, b]) => (
-              <div className="lp-feed-row" style={{ '--i': FEED_I++ }} key={a}>
-                <span className="lp-dot" />
-                <div><b>{a}</b><em>{b}</em></div>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
+        <figcaption><Laptop size={15} /> Desktop Experience</figcaption>
+      </figure>
+      <figure>
+        <div className="lp-phone" aria-hidden="true">
+          <div className="lp-top"><img src="/fitaval-full-logo.png" alt="" /><Menu size={14} /></div>
+          <b>Dashboard</b>
+          {[KPIS[0], KPIS[2], KPIS[3]].map(([k, v]) => <div className="lp-box" key={k}><small>{k}</small><b>{v}</b></div>)}
+          <div className="lp-tabs"><span className="on">Home</span><span>Members</span><span>Plans</span><span>More</span></div>
+        </div>
+        <figcaption><Smartphone size={15} /> Mobile Experience</figcaption>
+      </figure>
     </div>
   );
 }
 
-export default function Landing({ scrollTo }) {
-  const isDark = true; // public site is dark only
-  const [cycle, setCycle] = useState('monthly');
-  const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const rootRef = useRef(null);
-
+export default function Landing() {
   useEffect(() => {
-    document.documentElement.classList.add('dark');
+    document.title = 'Fitaval — Manage your gym in one place';
+    document.documentElement.classList.add('dark'); // public site is dark only
     document.documentElement.style.colorScheme = 'dark';
-  }, []);
-
-  useEffect(() => {
-    document.title = 'Fitaval — Gym management software for modern fitness clubs';
-    const prev = document.documentElement.style.scrollBehavior;
-    document.documentElement.style.scrollBehavior = 'smooth';
-    return () => { document.documentElement.style.scrollBehavior = prev; };
-  }, []);
-
-  useEffect(() => {
-    if (!scrollTo) return;
-    const t = setTimeout(() => document.getElementById(scrollTo)?.scrollIntoView(), 60);
-    return () => clearTimeout(t);
-  }, [scrollTo]);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Reveal sections as they scroll into view.
-  useEffect(() => {
-    const els = rootRef.current?.querySelectorAll('[data-reveal]') || [];
-    if (!('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('in')); return; }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
   }, []);
 
   // Keep navigation inside the single-page portal (no full reload) for auth links.
   const onClick = (e) => {
-    const a = e.target.closest('a[href^="/"]');
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const href = a.getAttribute('href');
-    if (href.startsWith('/login') || href.startsWith('/register')) {
-      e.preventDefault();
-      window.history.pushState(null, '', href);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      window.scrollTo(0, 0);
-    }
+    const a = e.target.closest('a[href="/login"], a[href="/register"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.history.pushState(null, '', a.getAttribute('href'));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo(0, 0);
   };
 
-  const yearly = cycle === 'yearly';
-
   return (
-    <div ref={rootRef} className={`lp-root${isDark ? ' lp-dark' : ''}`} onClick={onClick}>
-      <header className={`lp-nav${scrolled ? ' scrolled' : ''}`}>
-        <div className="lp-wrap lp-nav-in">
-          <Logo />
-          <nav className={`lp-links${menu ? ' open' : ''}`} aria-label="Primary">
-            {NAV.map(([l, h]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
-            <a className="lp-m-only" href="/login">Sign in</a>
-          </nav>
-          <div className="lp-actions">
-            <a className="lp-btn lp-btn-ghost lp-d-only" href="/login">Sign in</a>
-            <a className="lp-btn lp-btn-primary" href="/register">Get started</a>
-            <button type="button" className="lp-icon lp-burger" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>
-              {menu ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <div className="lp-root" onClick={onClick}>
       <main>
-        {/* Hero */}
         <section className="lp-hero">
-          <div className="lp-wrap lp-hero-in">
-            <div className="lp-hero-copy">
-              <span className="lp-pill"><i /> Built for gym owners in India</span>
-              <h1>Run your gym.<br /><span>Not spreadsheets.</span></h1>
-              <p>
-                Fitaval is the all-in-one CRM for fitness clubs: members, memberships, QR check-ins,
-                trainers, finance and payouts, in one fast app that works on your phone and your desk.
-              </p>
-              <div className="lp-cta">
-                <a className="lp-btn lp-btn-primary lp-btn-lg" href="/register">Create your account <ArrowRight size={17} /></a>
-                <a className="lp-btn lp-btn-outline lp-btn-lg" href="#pricing">View pricing</a>
-              </div>
-              <ul className="lp-ticks">
-                <li><Check size={15} /> Set up in minutes</li>
-                <li><Check size={15} /> Works on any device</li>
-                <li><Check size={15} /> Priced in ₹</li>
-              </ul>
+          <img className="lp-photo" src="/assets/images/landing-gym.jpg" alt="" />
+          <header className="lp-wrap lp-nav">
+            <Logo />
+            <div>
+              <a className="lp-btn lp-outline" href="/login">Sign In <LogIn size={16} /></a>
+              <a className="lp-btn lp-solid" href="/register">Get Started</a>
             </div>
-            <DashboardMock />
+          </header>
+          <div className="lp-wrap lp-hero-copy">
+            <span className="lp-pill"><Dumbbell size={16} /> BUILT FOR GYM OWNERS &amp; FITNESS PARTNERS</span>
+            <h1>Manage Your Gym.<span>Everything in One Place.</span></h1>
+            <p>Meet Fitaval, your all-in-one gym management platform. Manage members, memberships, attendance, staff, payments, and daily gym operations through one simple dashboard.</p>
+            <Actions />
           </div>
         </section>
 
-        {/* Highlights */}
-        <section className="lp-strip" aria-label="Highlights">
-          <div className="lp-wrap lp-strip-in" {...rv(0)}>
-            {HIGHLIGHTS.map(([Icon, t]) => (
-              <div key={t}><Icon size={18} /> {t}</div>
+        <section className="lp-wrap lp-section">
+          <span className="lp-kicker">DASHBOARD PREVIEW</span>
+          <h2>Your Gym. Your Operations. One Dashboard.</h2>
+          <p>Everything you need to manage your gym, accessible from anywhere.</p>
+          <Devices />
+        </section>
+
+        <section className="lp-wrap lp-section">
+          <span className="lp-kicker">KEY CAPABILITIES</span>
+          <h2>Built for Gym Operations</h2>
+          <div className="lp-grid">
+            {CAPABILITIES.map(([Icon, title, text]) => (
+              <article key={title}><Icon size={30} /><h3>{title}</h3><p>{text}</p></article>
             ))}
           </div>
         </section>
 
-        {/* Features */}
-        <section id="features" className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-head" {...rv(0)}>
-              <span className="lp-kicker">Features</span>
-              <h2>Everything your gym needs, nothing it doesn't</h2>
-              <p>From the front desk to the finance desk, Fitaval replaces the notebooks, WhatsApp groups and spreadsheets.</p>
-            </div>
-            <div className="lp-grid">
-              {FEATURES.map(({ icon: Icon, title, text }, i) => (
-                <article className="lp-card" key={title} {...rv(i % 4)}>
-                  <div className="lp-ico"><Icon size={20} /></div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how" className="lp-section lp-alt">
-          <div className="lp-wrap">
-            <div className="lp-head" {...rv(0)}>
-              <span className="lp-kicker">How it works</span>
-              <h2>Up and running in three steps</h2>
-            </div>
-            <div className="lp-steps">
-              {STEPS.map((s, i) => (
-                <div className="lp-step" key={s.n} {...rv(i)}>
-                  <span>{s.n}</span>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing */}
-        <section id="pricing" className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-head" {...rv(0)}>
-              <span className="lp-kicker">Pricing</span>
-              <h2>Simple plans that grow with your gym</h2>
-              <p>Pick the plan that fits your member count. Upgrade whenever you outgrow it.</p>
-              <div className="lp-toggle" role="group" aria-label="Billing cycle">
-                {BILLING_CYCLES.map((c) => (
-                  <button key={c.id} type="button" className={cycle === c.id ? 'on' : ''} onClick={() => setCycle(c.id)} aria-pressed={cycle === c.id}>
-                    {c.label}{c.note && <em>{c.note}</em>}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="lp-plans">
-              {CRM_PLANS.map((p, i) => {
-                const price = yearly ? p.monthly_price * YEARLY_MULTIPLIER : p.monthly_price;
-                return (
-                  <article className={`lp-plan${p.popular ? ' pop' : ''}`} key={p.id} {...rv(i)}>
-                    {p.popular && <span className="lp-badge">Most popular</span>}
-                    <h3>{p.name}</h3>
-                    <p className="lp-plan-tag">{p.tagline}</p>
-                    <div className="lp-price">
-                      <b key={price}>{inr(price)}</b><span>/{yearly ? 'year' : 'month'}</span>
-                    </div>
-                    <p className="lp-plan-sub">
-                      {yearly ? `${inr(Math.round(price / 12))}/month, billed yearly` : 'Billed monthly'}
-                    </p>
-                    <a className={`lp-btn lp-btn-lg ${p.popular ? 'lp-btn-primary' : 'lp-btn-outline'}`} href="/register">Get started</a>
-                    <ul>
-                      {p.features.map((f) => <li key={f}><Check size={15} /> {f}</li>)}
-                    </ul>
-                  </article>
-                );
-              })}
-            </div>
-            <p className="lp-note">Prices are in Indian Rupees. Payment by UPI, card or net banking.</p>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section id="faq" className="lp-section lp-alt">
-          <div className="lp-wrap lp-faq-wrap">
-            <div className="lp-head" {...rv(0)}>
-              <span className="lp-kicker">FAQ</span>
-              <h2>Questions, answered</h2>
-            </div>
-            <div className="lp-faq">
-              {FAQ.map(([q, a], i) => (
-                <details key={q} {...rv(i % 3)}>
-                  <summary>{q}<Plus size={18} /></summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section className="lp-final">
-          <div className="lp-wrap" {...rv(0)}>
-            <h2>Ready to run a smarter gym?</h2>
-            <p>Create your Fitaval account and bring members, money and staff into one place today.</p>
-            <div className="lp-cta lp-cta-c">
-              <a className="lp-btn lp-btn-white lp-btn-lg" href="/register">Create your account <ArrowRight size={17} /></a>
-              <a className="lp-btn lp-btn-line lp-btn-lg" href="/login">Sign in</a>
-            </div>
-          </div>
+        <section className="lp-wrap lp-final">
+          <h2>Your Gym Management Starts Here.</h2>
+          <p>Already onboarded with Fitaval? Access your gym dashboard and manage your operations from one place.</p>
+          <Actions />
+          <small>Not onboarded yet? <a href={`mailto:${SUPPORT_EMAIL}`}>Connect with our onboarding team.</a></small>
         </section>
       </main>
 
-      <footer className="lp-foot">
-        <div className="lp-wrap lp-foot-in" {...rv(0)}>
-          <div>
-            <Logo />
-            <p>Gym management software for modern fitness clubs.</p>
-          </div>
-          <div>
-            <h4>Product</h4>
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#faq">FAQ</a>
-          </div>
-          <div>
-            <h4>Account</h4>
-            <a href="/login">Sign in</a>
-            <a href="/register">Create account</a>
-            <a href="/forgot-password">Forgot password</a>
-          </div>
-          <div>
-            <h4>Contact</h4>
-            <a href="mailto:support@fitaval.com">support@fitaval.com</a>
-          </div>
-        </div>
-        <div className="lp-wrap lp-copy">© {new Date().getFullYear()} Fitaval. All rights reserved.</div>
+      <footer className="lp-wrap lp-foot">
+        <Logo />
+        <p>A modern gym management platform for gym owners and fitness partners.</p>
+        <a href={`mailto:${SUPPORT_EMAIL}`}><Mail size={16} /> {SUPPORT_EMAIL}</a>
+        <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`}><Phone size={16} /> {SUPPORT_PHONE}</a>
+        {/* TODO: point these at the real policy pages */}
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#terms">Terms &amp; Conditions</a>
+        <div>© {new Date().getFullYear()} Fitaval. All rights reserved.</div>
       </footer>
     </div>
   );

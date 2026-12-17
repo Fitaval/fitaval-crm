@@ -243,16 +243,20 @@ export default function Layout() {
             {/* Left: Brand & Page Title */}
             <div className="flex items-center gap-2.5">
               <Link to="/" className="flex items-center gap-2">
-                <img
-                  src="/fitaval-logo-light.png"
-                  alt="Fitaval Logo"
-                  className="w-10 h-10 object-contain shrink-0 lg:hidden dark:hidden"
-                />
-                <img
-                  src="/fitaval-logo-dark.png"
-                  alt="Fitaval Logo"
-                  className="hidden w-10 h-10 object-contain shrink-0 lg:hidden dark:block"
-                />
+                {/* Logo only on mobile/tablet; desktop shows it in the sidebar.
+                    Visibility is controlled by this wrapper so dark:block can't override lg:hidden. */}
+                <span className="flex lg:hidden shrink-0">
+                  <img
+                    src="/fitaval-logo-light.png"
+                    alt="Fitaval Logo"
+                    className="w-10 h-10 object-contain shrink-0 dark:hidden"
+                  />
+                  <img
+                    src="/fitaval-logo-dark.png"
+                    alt="Fitaval Logo"
+                    className="hidden w-10 h-10 object-contain shrink-0 dark:block"
+                  />
+                </span>
                 <div className="min-w-0">
                   <h1 className="font-bold text-sm sm:text-base lg:text-lg text-foreground leading-tight truncate">
                     {currentTitle}

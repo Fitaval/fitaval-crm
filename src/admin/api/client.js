@@ -266,6 +266,21 @@ export const adminClient = {
 
   // 10. Notifications & Push Broadcasts
   notifications: {
+    async remove(id) {
+      return apiRequest(`/admin/notifications/${id}`, { method: 'DELETE' });
+    },
+
+    async getSettings() {
+      return apiRequest('/admin/notifications/settings');
+    },
+
+    async saveSettings(payload) {
+      return apiRequest('/admin/notifications/settings', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    },
+
     async list() {
       return apiRequest('/admin/notifications');
     },

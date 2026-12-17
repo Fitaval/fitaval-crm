@@ -70,7 +70,7 @@ export function Dossier({ id, onClose }) {
     toast({ title: 'CRM note added', desc: 'Visible to all staff on this member.' });
   };
   const hasEnd = Boolean(m.end && !isNaN(new Date(m.end).getTime()));
-  const days = m.status === 'Expired' || !hasEnd ? null : dayDiff(TODAY_ISO, m.end);
+  const days = m.status === 'Expired' || m.status === 'Deactivated' || !hasEnd ? null : dayDiff(TODAY_ISO, m.end);
   const displayDays = days == null || isNaN(days) ? (hasEnd ? 'Expired' : 'No plan') : days + ' days';
   const displaySubtitle = days == null || isNaN(days) ? (hasEnd ? 'Renewal due' : 'Free account') : 'Left on plan';
   return (
@@ -254,7 +254,7 @@ export function UserKpis({ rows }) {
       label: 'Active Members',
       value: active,
       icon: 'TrendingUp',
-      sub: pct + '% of all users · ' + (total - active) + ' frozen or expired',
+      sub: pct + '% of all users · ' + (total - active) + ' frozen, expired or deactivated',
     },
   ];
   return (

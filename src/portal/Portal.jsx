@@ -242,9 +242,9 @@ export default function Portal() {
       if (pathname === '/admin/login') {
         return <Redirect to={'/login' + search} text="Taking you to sign in..." />;
       }
-      // Public marketing site: home page + pricing for signed-out visitors.
+      // Public marketing site: home page for signed-out visitors.
       if (pathname === '/' || pathname === '/pricing') {
-        return <Landing scrollTo={pathname === '/pricing' ? 'pricing' : undefined} />;
+        return <Landing />;
       }
       const back = pathname + search;
       const target = '/login' + (back !== '/' ? '?returnTo=' + encodeURIComponent(back) : '');

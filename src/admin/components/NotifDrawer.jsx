@@ -14,6 +14,7 @@ export function NotifDrawer({ onClose }) {
   const { alerts, setAlerts, perms, toast, addAudit, broadcasts, setBroadcasts, members = [], gyms = [] } = useApp();
   const [tab, setTab] = useState('alerts');
   const [isSending, setIsSending] = useState(false);
+  const [autoDays, setAutoDays] = useState(0);
 
   const gymsList = Array.isArray(gyms) ? gyms : Object.values(gyms || {});
   const membersList = Array.isArray(members) ? members : Object.values(members || {});
@@ -73,17 +74,43 @@ export function NotifDrawer({ onClose }) {
   useEffect(() => {
     adminClient.notifications.list().then((res) => {
       const list = Array.isArray(res) ? res : (res?.data || res?.results || []);
-      if (list.length > 0) {
-        setBroadcasts(list.map((item) => ({
-          id: item.id,
-          title: item.title,
-          aud: item.aud || 'All active members',
-          n: item.n ?? 0,
-          at: item.at ? new Date(item.at) : new Date(),
-        })));
-      }
+      setBroadcasts(list.map((item) => ({
+        id: item.id,
+        title: item.title,
+        aud: item.aud || 'All active members',
+        n: item.n ?? 0,
+        at: item.at ? new Date(item.at) : new Date(),
+      })));
     }).catch(() => {});
-  }, [setBroadcasts]);
+  }, [setBroadcasts, autoDays]);
+
+  useEffect(() => {
+    adminClient.notifications.getSettings()
+      .then((res) => setAutoDays(res?.auto_delete_days ?? 0))
+      .catch(() => {});
+  }, []);
+
+  const changeAutoDays = async (days) => {
+    if (days && !window.confirm(`Notifications older than ${days} days will be permanently deleted now and from now on. Continue?`)) return;
+    try {
+      await adminClient.notifications.saveSettings({ auto_delete_days: days });
+      setAutoDays(days);
+      toast({ title: days ? `Auto-delete set to ${days} days` : 'Auto-delete turned off' });
+    } catch (err) {
+      toast({ title: 'Could not save setting', desc: err?.message || 'Network error', v: 'error' });
+    }
+  };
+
+  const removeBroadcast = async (item) => {
+    if (!window.confirm(`Delete "${item.title}" for everyone? This cannot be undone.`)) return;
+    try {
+      await adminClient.notifications.remove(item.id);
+      setBroadcasts((h) => (h || []).filter((x) => x.id !== item.id));
+      toast({ title: 'Notification deleted' });
+    } catch (err) {
+      toast({ title: 'Could not delete notification', desc: err?.message || 'Network error', v: 'error' });
+    }
+  };
 
   const aud = audiencesList.find((a) => a.id === b.aud) || audiencesList[0] || { label: 'All members', n: 0 };
   const icons = { capacity: 'Users', expiry: 'CalendarClock', denied: 'Ban', staff: 'Clock', sync: 'Smartphone' };
@@ -180,15 +207,41 @@ export function NotifDrawer({ onClose }) {
               </div>
             </div>
           ))}
+          {perms.broadcast && (
+            <div className="pt-3">
+              <Field label="Auto-delete notifications" id="notif-auto-delete" hint="Removes them for admin, CRM and app users">
+                <select
+                  id="notif-auto-delete"
+                  className={inputCls}
+                  value={autoDays}
+                  onChange={(e) => changeAutoDays(Number(e.target.value))}
+                >
+                  <option value={0}>Off</option>
+                  <option value={7}>After 7 days</option>
+                  <option value={15}>After 15 days</option>
+                  <option value={30}>After 30 days (recommended)</option>
+                  <option value={60}>After 60 days</option>
+                  <option value={90}>After 90 days</option>
+                </select>
+              </Field>
+            </div>
+          )}
           {broadcasts.length > 0 && (
             <p className="pt-3 text-xs font-medium uppercase tracking-wider text-zinc-500">Sent broadcasts</p>
           )}
           {broadcasts.map((h) => (
-            <div key={h.id} className="rounded-lg border border-zinc-200 bg-white p-3">
-              <p className="text-sm font-semibold">{h.title}</p>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                {h.n} devices · {h.aud} · {fmtTime(h.at)}
-              </p>
+            <div key={h.id} className="flex items-start justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{h.title}</p>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {h.n} devices · {h.aud} · {fmtTime(h.at)}
+                </p>
+              </div>
+              {perms.broadcast && (
+                <Btn size="sm" v="ghost" onClick={() => removeBroadcast(h)}>
+                  Delete
+                </Btn>
+              )}
             </div>
           ))}
         </div>
