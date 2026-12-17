@@ -11,6 +11,7 @@ import { validateEnv, IS_PROD } from '../config/env';
 import { tokenManager } from '../shared/auth/tokenManager';
 import { httpClient, ensureAccessToken } from '../shared/api/httpClient';
 import Login from './Login';
+import Landing from './Landing';
 import Register from './Register';
 import ForgotPassword from './ForgotPassword';
 import ResetPassword from './ResetPassword';
@@ -26,7 +27,7 @@ export const ConfigErrorScreen = ({ errors }) => (
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: '#09090b',
+      background: '#000000',
       color: '#fff',
       padding: 24,
       textAlign: 'center',
@@ -95,7 +96,7 @@ export const BrandedLoader = ({ text = 'Loading Fitaval...' }) => (
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: '#09090b',
+      background: '#000000',
       color: '#fff',
       zIndex: 99999,
       fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
@@ -241,13 +242,12 @@ export default function Portal() {
       if (pathname === '/admin/login') {
         return <Redirect to={'/login' + search} text="Taking you to sign in..." />;
       }
+      // Public marketing site: home page + pricing for signed-out visitors.
+      if (pathname === '/' || pathname === '/pricing') {
+        return <Landing scrollTo={pathname === '/pricing' ? 'pricing' : undefined} />;
+      }
       const back = pathname + search;
       const target = '/login' + (back !== '/' ? '?returnTo=' + encodeURIComponent(back) : '');
-      // When at root '/' or another path, replace URL state in browser history and render Login immediately
-      if (pathname === '/') {
-        window.history.replaceState(null, '', target);
-        return <Login />;
-      }
       return <Redirect to={target} text="Taking you to sign in..." />;
     }
     return <AuthPage />;

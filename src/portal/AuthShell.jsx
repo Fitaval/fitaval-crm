@@ -1,20 +1,6 @@
 import { useState, useEffect } from 'react';
 import './portal.css';
 
-function resolveInitialDark() {
-  try {
-    const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '';
-    const portalSaved = localStorage.getItem('fitaval_portal_theme');
-    const appSaved = returnTo.startsWith('/admin')
-      ? localStorage.getItem('fitaval_admin_theme') || localStorage.getItem('fitaval_theme')
-      : localStorage.getItem('fitaval_theme') || localStorage.getItem('fitaval_admin_theme');
-    const pref = portalSaved || appSaved || 'system';
-    if (pref === 'dark') return true;
-    if (pref === 'light') return false;
-  } catch {}
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-}
-
 function handleEnterNav(e) {
   if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
   const target = e.target;
@@ -45,25 +31,12 @@ function handleEnterNav(e) {
 
 // Shared look for every sign-in page (login, create account, forgot / reset password).
 export default function AuthShell({ title, sub, children, footer, afterCard }) {
-  const [isDark, setIsDark] = useState(resolveInitialDark);
+  // Public pages (before sign-in) are dark only.
+  const isDark = true;
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-  }, [isDark]);
-
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!mq) return;
-    const onChange = (e) => {
-      try {
-        const portalSaved = localStorage.getItem('fitaval_portal_theme');
-        if (portalSaved === 'dark' || portalSaved === 'light') return;
-      } catch {}
-      setIsDark(e.matches);
-    };
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+    document.documentElement.classList.add('dark');
+    document.documentElement.style.colorScheme = 'dark';
   }, []);
 
   const handleLinkClick = (e) => {
@@ -88,7 +61,7 @@ export default function AuthShell({ title, sub, children, footer, afterCard }) {
     <div className={`pt-root${isDark ? ' pt-dark' : ''}`} onClick={handleLinkClick} onKeyDown={handleEnterNav}>
       <aside className="pt-brand">
         <div className="pt-logo">
-          <img src="/fitaval-full-logo.png" alt="Fitaval" />
+          <a href="/" aria-label="Fitaval home"><img src="/fitaval-full-logo.png" alt="Fitaval" /></a>
         </div>
         <p className="pt-tag">sign-in for gym owners.</p>
         <ul className="pt-points">
@@ -97,6 +70,10 @@ export default function AuthShell({ title, sub, children, footer, afterCard }) {
       </aside>
 
       <main className="pt-main">
+        <a className="pt-home" href="/">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+          Back to home
+        </a>
         <div className="pt-card">
           <h2>{title}</h2>
           <p className="pt-sub">{sub}</p>

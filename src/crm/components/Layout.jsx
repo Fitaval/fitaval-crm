@@ -147,20 +147,16 @@ export default function Layout() {
             className="flex items-center gap-2.5 min-w-0"
             title="Fitaval Gym CRM"
           >
-            <img
-              src="/fitaval-logo-light.png"
-              alt="Fitaval Logo"
-              className="w-10 h-10 object-contain shrink-0 dark:hidden"
-            />
-            <img
-              src="/fitaval-logo-dark.png"
-              alt="Fitaval Logo"
-              className="hidden w-10 h-10 object-contain shrink-0 dark:block"
-            />
-            {!sidebarCollapsed && (
+            {sidebarCollapsed ? (
+              <>
+                <img src="/fitaval-logo-light.png" alt="Fitaval" className="w-10 h-10 object-contain shrink-0 dark:hidden" />
+                <img src="/fitaval-logo-dark.png" alt="Fitaval" className="hidden w-10 h-10 object-contain shrink-0 dark:block" />
+              </>
+            ) : (
               <div className="min-w-0 animate-in fade-in duration-200">
-                <p className="font-bold text-foreground leading-tight truncate">Fitaval</p>
-                <p className="text-[11px] text-muted-foreground leading-tight truncate">Gym Manager</p>
+                <img src="/fitaval-full-logo-light.png" alt="Fitaval" className="h-11 w-auto object-contain dark:hidden" />
+                <img src="/fitaval-full-logo-dark.png" alt="Fitaval" className="hidden h-11 w-auto object-contain dark:block" />
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">Gym Manager</p>
               </div>
             )}
           </Link>

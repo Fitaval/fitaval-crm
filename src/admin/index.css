@@ -26,20 +26,20 @@ body{background:var(--canvas);color:var(--ink);font-family:'Geist',ui-sans-serif
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:hsl(var(--background))}
 /* Dark theme: the CRM's exact dark tokens (src/crm/index.css .dark). Toggled by the sun/moon button in the header. */
 .dark{
-  --background:222 25% 10%; --foreground:210 20% 98%;
-  --card:222 22% 14%; --card-foreground:210 20% 98%;
-  --popover:222 22% 14%; --popover-foreground:210 20% 98%;
+  --background:0 0% 0%; --foreground:0 0% 98%;
+  --card:0 0% 6%; --card-foreground:0 0% 98%;
+  --popover:0 0% 6%; --popover-foreground:0 0% 98%;
   --primary:142 71% 45%; --primary-foreground:0 0% 100%;
-  --secondary:222 18% 18%; --secondary-foreground:210 20% 98%;
-  --muted:222 18% 17%; --muted-foreground:215 16% 65%;
+  --secondary:0 0% 12%; --secondary-foreground:0 0% 98%;
+  --muted:0 0% 10%; --muted-foreground:0 0% 65%;
   --accent:142 45% 18%; --accent-foreground:142 75% 75%;
   --destructive:0 72% 51%; --destructive-foreground:0 0% 98%;
-  --border:222 16% 22%; --input:222 16% 22%; --ring:142 71% 45%;
+  --border:0 0% 16%; --input:0 0% 16%; --ring:142 71% 45%;
   --chart-1:142 71% 45%; --chart-2:0 0% 90%; --chart-3:142 40% 60%; --chart-4:0 0% 70%; --chart-5:142 71% 40%;
-  --ink:hsl(210 20% 98%); --canvas:hsl(222 25% 10%); --paper:hsl(222 22% 14%); --line:hsl(222 16% 22%);
+  --ink:hsl(0 0% 98%); --canvas:hsl(0 0% 0%); --paper:hsl(0 0% 6%); --line:hsl(0 0% 16%);
   color-scheme:dark;
 }
-.dark .thin-scroll{scrollbar-color:hsl(222 16% 30%) transparent}
+.dark .thin-scroll{scrollbar-color:hsl(0 0% 24%) transparent}
 /* The markup uses zinc/emerald/white utilities; in dark mode they are re-pointed per property.
    Light text -> light, dark "ink" surfaces (tooltips, table heads, wallet card) stay dark. */
 .dark .bg-white{background-color:hsl(var(--card))!important}
@@ -47,21 +47,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .dark .hover\:bg-white:hover{background-color:hsl(var(--secondary))!important}
 .dark .bg-zinc-50,.dark .hover\:bg-zinc-50:hover,.dark .disabled\:bg-zinc-50:disabled{background-color:hsl(var(--muted))!important}
 .dark .bg-zinc-100,.dark .hover\:bg-zinc-100:hover{background-color:hsl(var(--secondary))!important}
-.dark .bg-zinc-200,.dark .bg-zinc-300{background-color:hsl(222 16% 30%)!important}
-.dark .bg-zinc-800,.dark .hover\:bg-zinc-800:hover,.dark .bg-zinc-800\/80{background-color:hsl(222 16% 24%)!important}
-.dark .bg-zinc-900{background-color:hsl(222 22% 9%)!important}
-.dark .bg-zinc-950{background-color:hsl(222 25% 6%)!important}
-.dark .bg-zinc-950\/40{background-color:hsl(222 25% 6% / .4)!important}
-.dark .bg-zinc-950\/50{background-color:hsl(222 25% 6% / .5)!important}
-.dark .bg-zinc-950\/60{background-color:hsl(222 25% 6% / .6)!important}
-.dark .bg-zinc-950\/85{background-color:hsl(222 25% 6% / .85)!important}
-.dark .from-zinc-950{--tw-gradient-from:hsl(222 25% 6%) var(--tw-gradient-from-position)!important;--tw-gradient-to:hsl(222 25% 6% / 0) var(--tw-gradient-to-position)!important;--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)!important}
+.dark .bg-zinc-200,.dark .bg-zinc-300{background-color:hsl(0 0% 24%)!important}
+.dark .bg-zinc-800,.dark .hover\:bg-zinc-800:hover,.dark .bg-zinc-800\/80{background-color:hsl(0 0% 18%)!important}
+.dark .bg-zinc-900{background-color:hsl(0 0% 4%)!important}
+.dark .bg-zinc-950{background-color:hsl(0 0% 0%)!important}
+.dark .bg-zinc-950\/40{background-color:hsl(0 0% 0% / .4)!important}
+.dark .bg-zinc-950\/50{background-color:hsl(0 0% 0% / .5)!important}
+.dark .bg-zinc-950\/60{background-color:hsl(0 0% 0% / .6)!important}
+.dark .bg-zinc-950\/85{background-color:hsl(0 0% 0% / .85)!important}
+.dark .from-zinc-950{--tw-gradient-from:hsl(0 0% 0%) var(--tw-gradient-from-position)!important;--tw-gradient-to:hsl(0 0% 0% / 0) var(--tw-gradient-to-position)!important;--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)!important}
 .dark .text-zinc-950,.dark .text-zinc-900,.dark .text-zinc-800,.dark .text-zinc-700,.dark .hover\:text-zinc-950:hover{color:hsl(var(--foreground))!important}
 .dark .text-zinc-600,.dark .text-zinc-500{color:hsl(var(--muted-foreground))!important}
-.dark .text-zinc-400,.dark .text-zinc-300,.dark .text-zinc-200,.dark .disabled\:text-zinc-400:disabled{color:hsl(215 14% 62%)!important}
-.dark .placeholder\:text-zinc-400::placeholder{color:hsl(215 12% 48%)!important}
+.dark .text-zinc-400,.dark .text-zinc-300,.dark .text-zinc-200,.dark .disabled\:text-zinc-400:disabled{color:hsl(0 0% 62%)!important}
+.dark .placeholder\:text-zinc-400::placeholder{color:hsl(0 0% 48%)!important}
 .dark .border-zinc-200,.dark .border-zinc-100,.dark .divide-zinc-100>:not([hidden])~:not([hidden]){border-color:hsl(var(--border))!important}
-.dark .border-zinc-800,.dark .ring-zinc-800{border-color:hsl(222 16% 26%)!important;--tw-ring-color:hsl(222 16% 26%)!important}
+.dark .border-zinc-800,.dark .ring-zinc-800{border-color:hsl(0 0% 20%)!important;--tw-ring-color:hsl(0 0% 20%)!important}
 .dark .ring-zinc-200{--tw-ring-color:hsl(var(--border))!important}
 .dark .border-zinc-950{border-color:hsl(var(--foreground))!important}
 .dark .bg-emerald-50,.dark .bg-emerald-100,.dark .hover\:bg-emerald-50:hover,.dark .hover\:bg-emerald-100:hover{background-color:hsl(var(--accent))!important}
@@ -72,7 +72,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .dark .text-red-600,.dark .text-red-700{color:hsl(0 90% 72%)!important}
 /* Selected/primary dark buttons use bg-zinc-950 + text-white: invert to a light button so they still stand out */
 .dark button.bg-zinc-950,.dark .bg-zinc-950.btn-ink{background-color:hsl(var(--foreground))!important;color:hsl(var(--background))!important}
-.dark button.bg-zinc-950:hover{background-color:hsl(210 20% 88%)!important}
+.dark button.bg-zinc-950:hover{background-color:hsl(0 0% 88%)!important}
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 button,input,select,textarea{font-family:inherit}
 :focus-visible{outline:2px solid hsl(var(--ring));outline-offset:2px}

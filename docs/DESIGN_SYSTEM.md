@@ -24,19 +24,19 @@ Both applications share unified HSL-based CSS custom properties defined in their
 
 | Token | Light Theme Value | Dark Theme Value | Usage |
 |---|---|---|---|
-| `--background` | `0 0% 100%` (White) | `222 25% 10%` (#121824) | Canvas background |
-| `--foreground` | `0 0% 9%` (#171717) | `210 20% 98%` (#FAFBFC) | Primary headings & text |
-| `--card` | `0 0% 100%` (White) | `222 22% 14%` (#1A2332) | Cards, panels, modals |
+| `--background` | `0 0% 100%` (White) | `0 0% 0%` (#000000) | Canvas background |
+| `--foreground` | `0 0% 9%` (#171717) | `0 0% 98%` (#FAFAFA) | Primary headings & text |
+| `--card` | `0 0% 100%` (White) | `0 0% 6%` (#0F0F0F) | Cards, panels, modals |
 | `--card-foreground` | `0 0% 9%` | `210 20% 98%` | Card titles and body text |
 | `--primary` | `142 71% 40%` (#1EAE53) | `142 71% 45%` (#22C55E) | Brand green, CTA buttons |
 | `--primary-foreground`| `0 0% 100%` (White) | `0 0% 100%` (White) | Text on primary buttons |
-| `--secondary` | `0 0% 96.1%` (#F5F5F5) | `222 18% 18%` (#202B3C) | Secondary buttons, pills |
-| `--muted` | `150 14% 96%` (#F4F7F5) | `222 18% 17%` (#1E2838) | Table header, subtle rows |
-| `--muted-foreground` | `0 0% 38%` (#616161) | `215 16% 65%` (#9CA3AF) | Subtitles, labels, hints |
+| `--secondary` | `0 0% 96.1%` (#F5F5F5) | `0 0% 12%` (#1F1F1F) | Secondary buttons, pills |
+| `--muted` | `150 14% 96%` (#F4F7F5) | `0 0% 10%` (#1A1A1A) | Table header, subtle rows |
+| `--muted-foreground` | `0 0% 38%` (#616161) | `0 0% 65%` (#A6A6A6) | Subtitles, labels, hints |
 | `--accent` | `142 60% 95%` (#EBFAF0) | `142 45% 18%` (#143822) | Active tab pills, soft badges |
 | `--accent-foreground` | `142 71% 30%` (#15803D) | `142 75% 75%` (#86EFAC) | Text inside accent badges |
 | `--destructive` | `0 84% 60%` (#EF4444) | `0 72% 51%` (#DC2626) | Danger buttons, errors |
-| `--border` | `150 10% 90%` (#E3E8E6) | `222 16% 22%` (#2D3748) | Card outlines, dividers |
+| `--border` | `150 10% 90%` (#E3E8E6) | `0 0% 16%` (#292929) | Card outlines, dividers |
 
 ### 2.2 Status & Feedback Colors
 
